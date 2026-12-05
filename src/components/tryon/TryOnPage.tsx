@@ -1,0 +1,55 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { useStore } from "@/lib/store";
+import { TryOnStudio } from "./TryOnStudio";
+import { GarmentImage } from "@/components/ui/GarmentImage";
+import { SplitReveal } from "@/components/ui/Motion";
+import { cn, pkr } from "@/lib/utils";
+import type { Gender } from "@/lib/types";
+
+export function TryOnPage() {
+  const products = useStore((s) => s.products).filter((p) => p.active);
+  const [gender, setGender] = useState<Gender>("women");
+  const list = products.filter((p) => p.gender === gender);
+  const [pid, setPid] = useState<string>();
+  const product = products.find((p) => p.id === pid) ?? list[0];
+  const [color, setColor] = useState<string>();
+  const c = product?.colors.find((x) => x.name === color)?.name ?? product?.colors[0].name;
+  if (!product || !c) return null;
+  return (
+    <div className="container-x py-12">
+      <div className="mb-10 max-w-2xl">
+        <p className="eyebrow mb-3">Virtual Fitting Room</p>
+        <SplitReveal as="h1" scroll={false} text={"Try before\nyou buy."} className="font-display text-5xl leading-none md:text-7xl" />
+        <p className="mt-4 text-muted">Turn on your camera or upload a full-length photo. We track your shoulders and hips and drape the garment on you live, entirely on your device.</p>
+      </div>
+      <div className="grid gap-10 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <TryOnStudio product={product} color={c} onColor={setColor} />
+        </div>
+        <div className="lg:col-span-7">
+          <div className="mb-5 flex items-center justify-between">
+            <div className="flex rounded-full border border-line p-1">
+              {(["women", "men"] as Gender[]).map((g) => (
+                <button key={g} onClick={() => { setGender(g); setPid(undefined); setColor(undefined); }} className={cn("rounded-full px-6 py-2 text-sm capitalize", gender === g && "bg-ink text-white")}>{g}</button>
+              ))}
+            </div>
+            <Link href={`/product/${product.slug}`} className="text-sm underline underline-offset-4">View product details</Link>
+          </div>
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-5">
+            {list.map((p) => (
+              <button key={p.id} onClick={() => { setPid(p.id); setColor(undefined); }} className={cn("group text-left")}>
+                <div className={cn("aspect-[3/4] overflow-hidden rounded-2xl border-2 bg-cream transition", p.id === product.id ? "border-ink" : "border-transparent group-hover:border-line")}>
+                  <GarmentImage product={p} />
+                </div>
+                <p className="mt-1.5 line-clamp-1 text-xs font-medium">{p.name}</p>
+                <p className="text-[11px] text-muted">{pkr(p.price)}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
