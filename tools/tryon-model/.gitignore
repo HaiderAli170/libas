@@ -1,0 +1,7 @@
+selftest_data/
+selftest_ckpt/
+selftest.onnx
+checkpoints/
+mp_models/
+*.onnx
+__pycache__/

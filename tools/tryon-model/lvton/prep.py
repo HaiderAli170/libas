@@ -1,0 +1,65 @@
+"""Turn (person photo, MediaPipe outputs, garment photo) into network inputs.
+
+Used by training, offline inference and (mirrored in JS) the browser, so all three match.
+"""
+import numpy as np
+from PIL import Image
+
+from .agnostic import BG, CLOTHES, garment_region, agnostic
+from .pose import pose_maps
+
+
+def to_np(img: Image.Image, size, resample=Image.BICUBIC) -> np.ndarray:
+    """PIL -> float32 (h, w, 3) in [-1, 1] at size=(h, w)."""
+    h, w = size
+    return np.asarray(img.convert("RGB").resize((w, h), resample), np.float32) / 127.5 - 1.0
+
+
+def resize_labels(seg: np.ndarray, size) -> np.ndarray:
+    h, w = size
+    return np.asarray(Image.fromarray(seg.astype(np.uint8)).resize((w, h), Image.NEAREST))
+
+
+def cloth_mask_from_white(cloth: Image.Image, thresh: int = 235) -> np.ndarray:
+    """Mask of a garment shot on a white/very light background (largest blob, holes filled)."""
+    import cv2
+
+    a = np.asarray(cloth.convert("RGB"))
+    m = (a.min(axis=2) < thresh).astype(np.uint8) * 255
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    out = np.zeros_like(m)
+    if cs:
+        cv2.drawContours(out, [max(cs, key=cv2.contourArea)], -1, 255, -1)
+    return out
+
+
+def build_inputs(person: Image.Image, seg: np.ndarray, lm, cloth: Image.Image, cloth_mask: np.ndarray,
+                 size=(256, 192), kind: str = "top", flip: bool = False):
+    """Returns dict of float32 CHW arrays: person (agnostic+pose+body), cloth, cloth_mask, image, region."""
+    from .pose import mirror_landmarks
+
+    h, w = size
+    img = to_np(person, size)
+    seg = resize_labels(seg, size)
+    cl = to_np(cloth, size)
+    cm = (np.asarray(Image.fromarray(cloth_mask.astype(np.uint8)).resize((w, h), Image.NEAREST)) > 127).astype(np.float32)
+    lm = None if lm is None else np.asarray(lm, np.float32)
+    if flip:
+        img, seg, cl, cm = img[:, ::-1].copy(), seg[:, ::-1].copy(), cl[:, ::-1].copy(), cm[:, ::-1].copy()
+        if lm is not None:
+            lm = mirror_landmarks(lm)
+    region = garment_region(seg, lm, kind)
+    ag = agnostic(img, region)
+    body = (seg != BG).astype(np.float32)[None]
+    pm = pose_maps(lm, h, w)
+    cl = cl * cm[..., None]  # garment on black outside its mask
+    person_in = np.concatenate([ag.transpose(2, 0, 1), pm, body], 0)
+    return {
+        "person": person_in.astype(np.float32),
+        "cloth": cl.transpose(2, 0, 1).astype(np.float32),
+        "cloth_mask": cm[None].astype(np.float32),
+        "image": img.transpose(2, 0, 1).astype(np.float32),
+        "region": region[None].astype(np.float32),
+        "clothes": (seg == CLOTHES)[None].astype(np.float32),  # MediaPipe "clothes" pixels
+    }
