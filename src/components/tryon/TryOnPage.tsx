@@ -35,6 +35,9 @@ export function TryOnPage() {
         <Link href="/try-on/ai" className="group ms-2 mt-5 inline-flex items-center gap-2 rounded-full border border-line py-2 ps-4 pe-5 text-sm hover:border-ink">
           <Sparkles size={15} /> AI photo try-on (HD)
         </Link>
+        <Link href="/try-on/live" className="group ms-2 mt-5 inline-flex items-center gap-2 rounded-full border border-line py-2 ps-4 pe-5 text-sm hover:border-ink">
+          <span className="size-2 animate-pulse rounded-full bg-red-500" /> Live AI try-on
+        </Link>
       </div>
       <div className="grid gap-10 lg:grid-cols-12">
         <div className="lg:col-span-5">

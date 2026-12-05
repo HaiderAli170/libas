@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@decartai/sdk": "^0.2.14",
     "@fontsource-variable/bodoni-moda": "^5.3.0",
     "@fontsource-variable/jost": "^5.3.0",
     "@fontsource-variable/noto-kufi-arabic": "^5.3.0",

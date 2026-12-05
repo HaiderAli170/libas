@@ -600,6 +600,18 @@ export const AR: Record<string, string> = {
   "Premium fabrics": "أقمشة فاخرة",
   "Tailoring service": "خدمة الخياطة",
   // AI photo try-on
+  "Live AI try-on": "تجربة مباشرة بالذكاء الاصطناعي",
+  "Live AI Try-On": "التجربة المباشرة بالذكاء الاصطناعي",
+  "AI redraws you wearing the garment, live on camera. Stand back so your whole body is in view.": "يرسمك الذكاء الاصطناعي وأنت ترتدي القطعة مباشرة على الكاميرا. ابتعد قليلاً ليظهر جسمك كاملاً.",
+  "Connecting to the AI…": "جارٍ الاتصال بالذكاء الاصطناعي…",
+  "Start Live AI": "ابدأ التجربة المباشرة",
+  "Start again": "ابدأ من جديد",
+  "Real-time AI: move, turn and see the real garment on you, live. Pick another product while live and it changes instantly.": "ذكاء اصطناعي لحظي: تحرّك واستدر وشاهد القطعة الحقيقية عليك مباشرة. اختر منتجاً آخر أثناء البث ويتغيّر فوراً.",
+  "Your camera video is streamed to our AI partner only while Live AI is on, and isn’t stored. Each session lasts a few seconds.": "يُرسل فيديو الكاميرا إلى شريكنا في الذكاء الاصطناعي فقط أثناء التجربة المباشرة ولا يُحفظ. كل جلسة تستمر بضع ثوانٍ.",
+  "3D try-on (free, on your device)": "تجربة ثلاثية الأبعاد (مجانية، على جهازك)",
+  "Live AI try-on isn’t switched on yet. The store owner needs to add a Decart API key.": "التجربة المباشرة غير مفعّلة بعد. يحتاج صاحب المتجر إلى إضافة مفتاح Decart.",
+  "You’ve used Live AI a few times this hour. Please try again a little later.": "استخدمت التجربة المباشرة عدة مرات هذه الساعة. حاول لاحقاً.",
+  "Live AI couldn’t start. Please try again in a moment.": "تعذّر بدء التجربة المباشرة. حاول بعد لحظات.",
   "AI photo try-on (HD)": "التجربة بالذكاء الاصطناعي (HD)",
   "AI Photo Try-On": "التجربة بالصور بالذكاء الاصطناعي",
   "AI · HD": "ذكاء اصطناعي · HD",
@@ -637,6 +649,7 @@ export const AR: Record<string, string> = {
 
 /** Patterned strings: [regex, replacement]. Captures may be translated recursively with {t:N}. */
 export const AR_RULES: [RegExp, string][] = [
+  [/^Live · (\d+)s left$/, "مباشر · متبقٍ $1 ث"],
   [/^From (.+)$/, "ابتداءً من $1"],
   [/^Size (.+) is a perfect fit for you$/, "المقاس $1 مثالي لك"],
   [/^Size (.+) will look short on you$/, "المقاس $1 سيبدو قصيراً عليك"],
