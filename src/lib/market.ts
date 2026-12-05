@@ -227,7 +227,8 @@ export function loadPrefs(): Prefs {
   else if (ql) p = { ...p, lang: ql as Lang };
   if (!p.market && process.env.NEXT_PUBLIC_DEFAULT_MARKET) p.market = process.env.NEXT_PUBLIC_DEFAULT_MARKET as Market;
   current = valid(p);
-  localStorage.setItem(PREFS_KEY, JSON.stringify(current));
+  // the embeddable widget runs on other brands' sites: don't change this visitor's LIBAAS prefs
+  if (!location.pathname.startsWith("/embed")) localStorage.setItem(PREFS_KEY, JSON.stringify(current));
   return current;
 }
 

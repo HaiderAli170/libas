@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Demo Boutique · Classic Black Abaya (widget demo)</title>
+<meta property="og:type" content="product" />
+<meta property="og:title" content="Classic Black Abaya" />
+<meta property="og:image" content="https://images.unsplash.com/photo-1724412665971-114bd351a42d?auto=format&fit=crop&w=900&q=80" />
+<style>
+  *{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;color:#1d1a16;background:#faf7f2}
+  .bar{background:#1d1a16;color:#e9dcc3;text-align:center;font:13px system-ui;padding:8px}
+  header{display:flex;justify-content:space-between;align-items:center;padding:18px 5vw;border-bottom:1px solid #e7ddcc}
+  header b{font-size:24px;letter-spacing:.2em}nav{font:14px system-ui;display:flex;gap:22px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:5vw;padding:5vw;max-width:1200px;margin:auto}
+  img{width:100%;border-radius:14px;aspect-ratio:3/4;object-fit:cover}
+  h1{font-size:44px;margin:0 0 8px}.price{font:600 22px system-ui;margin:10px 0 24px}
+  p{font:16px/1.6 system-ui;color:#5b544a}.sizes{display:flex;gap:8px;margin:18px 0}
+  .sizes span{border:1px solid #cdbfa8;border-radius:8px;padding:10px 14px;font:14px system-ui}
+  .btns{display:flex;gap:10px;flex-wrap:wrap}.cart{background:#1d1a16;color:#fff;border:0;border-radius:999px;padding:16px 28px;font:600 15px system-ui;cursor:pointer}
+  .try{background:#fff;color:#1d1a16;border:1.5px solid #1d1a16;border-radius:999px;padding:15px 26px;font:600 15px system-ui;cursor:pointer}
+  .note{margin-top:28px;padding:14px 16px;border-radius:12px;background:#efe6d6;font:13px/1.5 system-ui;color:#5b544a}
+  code{background:#fff;padding:2px 6px;border-radius:6px}
+  @media (max-width:760px){main{grid-template-columns:1fr}h1{font-size:32px}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="bar">This is a fictional demo store showing the LIBAAS Try-On widget on another brand's website.</div>
+<header><b>DEMO BOUTIQUE</b><nav><span>Abayas</span><span>Kaftans</span><span>New</span><span>Cart (0)</span></nav></header>
+<main>
+  <img src="https://images.unsplash.com/photo-1724412665971-114bd351a42d?auto=format&fit=crop&w=900&q=80" alt="Classic Black Abaya" />
+  <div>
+    <h1>Classic Black Abaya</h1>
+    <div class="price">SAR 529</div>
+    <p>Premium crepe with gold trim, finished by hand. Free hemming to your height.</p>
+    <div class="sizes"><span>52</span><span>54</span><span>56</span><span>58</span></div>
+    <div class="btns">
+      <button class="cart" type="button">Add to cart</button>
+      <button class="try" type="button" data-libaas-tryon data-kind="abaya">See it on me</button>
+    </div>
+    <div class="note">Installed with one line: <code>&lt;script src="/widget.js" data-key="demo" data-accent="#1d1a16"&gt;&lt;/script&gt;</code></div>
+  </div>
+</main>
+<script src="/widget.js" data-key="demo" data-accent="#1d1a16" async></script>
+</body>
+</html>

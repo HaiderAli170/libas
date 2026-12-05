@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Camera, Download, ImageUp, Loader2, Box } from "lucide-react";
+import { Camera, Download, ImageUp, Loader2, Box, Sparkles, X } from "lucide-react";
+import { AI_STEPS, runAiTryOn, shrinkDataUrl } from "@/lib/tryon/ai-client";
+import { CATEGORY_META } from "@/lib/data";
 import { Garment3D, type Style3D } from "@/lib/tryon3d/garment3d";
 import { imagePose, videoPose } from "@/lib/tryon/vision";
 import { prepareGarment } from "@/lib/tryon/garment-asset";
@@ -41,6 +43,7 @@ export function TryOn3D() {
   const [found, setFound] = useState(false);
   const [error, setError] = useState("");
   const [size, setSize] = useState<[number, number]>([4, 3]);
+  const [hd, setHd] = useState<{ busy: boolean; step: number; image?: string; error?: string } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -146,7 +149,54 @@ export function TryOn3D() {
     img.src = URL.createObjectURL(file);
   }
 
+  /** The shopper's own frame (no 3D overlay), as shown on screen. */
+  function plainFrame() {
+    const bg = mode === "camera" ? videoRef.current! : imgRef.current!;
+    const [W, H] = size;
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const g = c.getContext("2d")!;
+    if (mode === "camera") {
+      g.translate(W, 0);
+      g.scale(-1, 1);
+    }
+    g.drawImage(bg, 0, 0, W, H);
+    return c.toDataURL("image/jpeg", 0.92);
+  }
+
+  /** Freeze this moment and let the AI render a photo-real version of the 3D preview. */
+  async function makeReal() {
+    if (!product) return;
+    const frame = plainFrame();
+    setHd({ busy: true, step: 0 });
+    const t = setInterval(() => setHd((h) => (h?.busy ? { ...h, step: Math.min(h.step + 1, AI_STEPS.length - 1) } : h)), 3500);
+    try {
+      const { url } = await shrinkDataUrl(frame);
+      const image = await runAiTryOn({
+        person: url,
+        garmentUrl: product.images![product.tryOnImage ?? 0] ?? product.images![0],
+        name: product.name,
+        kind: CATEGORY_META[product.category].label.toLowerCase(),
+        color,
+        size: pickedSize,
+        fit: advice?.verdict,
+      });
+      setHd({ busy: false, step: 0, image });
+    } catch (e) {
+      setHd({ busy: false, step: 0, error: e instanceof Error ? e.message : String(e) });
+    } finally {
+      clearInterval(t);
+    }
+  }
+
   function save() {
+    if (hd?.image) {
+      const a = document.createElement("a");
+      a.download = "libaas-try-on-hd.png";
+      a.href = hd.image;
+      return a.click();
+    }
     const bg = mode === "camera" ? videoRef.current! : imgRef.current!;
     const [W, H] = size;
     const c = document.createElement("canvas");
@@ -224,6 +274,23 @@ export function TryOn3D() {
             <div className="absolute inset-x-3 top-3 flex items-center justify-between">
               <span className="flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white"><span className={cn("size-2 rounded-full", found ? "bg-emerald-400" : "bg-amber-400")} />{found ? "Body tracked in 3D" : "Step back so we can see you"}</span>
               <button onClick={save} aria-label="Save picture" className="grid size-9 place-items-center rounded-full bg-black/60 text-white"><Download size={16} /></button>
+            </div>
+          )}
+          {live && !hd && found && (
+            <button onClick={makeReal} className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-ink shadow-xl transition hover:scale-105"><Sparkles size={16} /> Make it real (HD)</button>
+          )}
+          {hd && (
+            <div className="absolute inset-0 grid place-items-center bg-black/70 text-center text-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {hd.image && <img src={hd.image} alt="You wearing the garment, photo-real" className="absolute inset-0 size-full object-contain" />}
+              {hd.busy && <p className="flex items-center gap-2 text-sm"><Loader2 className="animate-spin" size={16} /> {AI_STEPS[hd.step]}</p>}
+              {hd.error && <p className="max-w-sm px-6 text-sm text-red-200">{hd.error}</p>}
+              {!hd.busy && (
+                <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
+                  {hd.image && <button onClick={save} className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-ink"><Download size={16} /> Save</button>}
+                  <button onClick={() => setHd(null)} className="flex items-center gap-2 rounded-full bg-black/70 px-4 py-2.5 text-sm text-white"><X size={16} /> Back to live</button>
+                </div>
+              )}
             </div>
           )}
         </div>

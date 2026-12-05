@@ -1,3 +1,5 @@
+import { getBrand, hostAllowed, takeQuota, type Brand } from "@/lib/brands";
+
 /**
  * AI photo try-on: the shopper's photo + the product photo → Gemini image model → the shopper
  * wearing the garment. The API key stays on the server.
@@ -23,6 +25,7 @@ function limited(ip: string) {
 }
 
 interface Body {
+  key?: string; // brand key when called from the embeddable widget
   person: string; // data URL (jpeg/png/webp)
   garmentUrl: string; // product photo
   name: string;
@@ -39,7 +42,7 @@ function parseDataUrl(s: string) {
   return { mime: m[1], data: m[2] };
 }
 
-async function fetchGarment(url: string, origin: string) {
+async function fetchGarment(url: string, origin: string, brand: Brand | null) {
   let u: URL;
   try {
     u = new URL(url, origin);
@@ -48,8 +51,8 @@ async function fetchGarment(url: string, origin: string) {
   }
   const sameOrigin = u.origin === origin;
   if (u.protocol !== "https:" && !sameOrigin) return null;
-  if (!sameOrigin && !GARMENT_HOSTS.includes(u.hostname)) return null;
-  const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
+  if (!sameOrigin && !GARMENT_HOSTS.includes(u.hostname) && !(brand && hostAllowed(brand, u.hostname))) return null;
+  const r = await fetch(u, { signal: AbortSignal.timeout(15000), redirect: "error" });
   if (!r.ok) return null;
   const mime = (r.headers.get("content-type") ?? "image/jpeg").split(";")[0];
   if (!/^image\/(jpeg|png|webp)$/.test(mime)) return null;
@@ -84,9 +87,12 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: "bad_request" }, { status: 400 });
   }
+  const brand = getBrand(body.key);
+  if (body.key && !brand) return Response.json({ error: "bad_key" }, { status: 403 });
+  if (brand && !takeQuota(body.key!, brand)) return Response.json({ error: "quota" }, { status: 429 });
   const person = parseDataUrl(body.person);
   if (!person || !body.garmentUrl || !body.name) return Response.json({ error: "bad_request" }, { status: 400 });
-  const garment = await fetchGarment(body.garmentUrl, new URL(req.url).origin).catch(() => null);
+  const garment = await fetchGarment(body.garmentUrl, new URL(req.url).origin, brand).catch(() => null);
   if (!garment) return Response.json({ error: "garment_unavailable" }, { status: 400 });
 
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {

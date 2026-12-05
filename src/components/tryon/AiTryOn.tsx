@@ -10,35 +10,7 @@ import { adviseSize, lengthSized, ratioFromPose } from "@/lib/tryon/fit";
 import { cn, money } from "@/lib/utils";
 import type { Gender } from "@/lib/types";
 import { FitAdvisor } from "./FitAdvisor";
-
-const ERRORS: Record<string, string> = {
-  not_configured: "AI try-on isn’t switched on yet. The store owner needs to add a Gemini API key.",
-  rate_limited: "You’ve made a lot of try-ons this hour. Please try again a little later.",
-  garment_unavailable: "We couldn’t load this product’s photo. Try another product.",
-  bad_request: "That photo couldn’t be used. Try a JPG or PNG under 5 MB.",
-  timeout: "The AI took too long. Please try again.",
-};
-const STEPS = ["Reading your pose…", "Matching the fabric and embroidery…", "Draping the garment…", "Adding light and shadows…"];
-
-/** Downscale a photo to ≤1024 px JPEG so uploads are quick and cheap. */
-function shrink(file: File): Promise<{ url: string; img: HTMLImageElement }> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.naturalWidth * k);
-      c.height = Math.round(img.naturalHeight * k);
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      const url = c.toDataURL("image/jpeg", 0.9);
-      const out = new Image();
-      out.onload = () => resolve({ url, img: out });
-      out.src = url;
-    };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
-  });
-}
+import { AI_STEPS as STEPS, runAiTryOn, shrinkImage as shrink } from "@/lib/tryon/ai-client";
 
 /** Image-based AI try-on: the shopper's photo + a product → Gemini → a photo of them wearing it. */
 export function AiTryOn() {
@@ -93,10 +65,8 @@ export function AiTryOn() {
     setError("");
     setResult(undefined);
     try {
-      const r = await fetch("/api/tryon/ai", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      setResult(
+        await runAiTryOn({
           person: photo,
           garmentUrl: product.images![product.tryOnImage ?? 0] ?? product.images![0],
           name: product.name,
@@ -105,14 +75,10 @@ export function AiTryOn() {
           size,
           fit: advice?.verdict,
         }),
-      });
-      const j = await r.json().catch(() => ({}));
-      if (j.image) {
-        setResult(j.image);
-        setSplit(50);
-      } else setError(ERRORS[j.error] ?? "The AI couldn’t create the image this time. Please try again or use another photo.");
-    } catch {
-      setError("Network error. Please check your connection and try again.");
+      );
+      setSplit(50);
+    } catch (e) {
+      setError((e as Error).message);
     }
     setBusy(false);
   }
