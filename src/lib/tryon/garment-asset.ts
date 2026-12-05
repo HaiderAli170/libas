@@ -29,6 +29,10 @@ const LEG_MODE: Record<Silhouette, LegMode> = {
   unstitched: "skirt",
   coord: "split",
   jeans: "split",
+  thobe: "skirt",
+  abaya: "skirt",
+  bisht: "skirt",
+  headwear: "none",
 };
 
 const cache = new Map<string, Promise<GarmentAsset>>();
@@ -302,7 +306,7 @@ async function fromArt(product: Product, colorIndex: number): Promise<GarmentAss
   set(26, 78, 220);
   set(27, 118, 290);
   set(28, 82, 290);
-  const lower = product.silhouette === "jeans" || product.silhouette === "coord" || product.silhouette === "kameez";
+  const lower = ["jeans", "coord", "kameez", "dress", "thobe", "abaya", "bisht"].includes(product.silhouette);
   if (!lower) [25, 26, 27, 28].forEach((i) => (lm[i].v = 0));
   return { canvas: c, landmarks: lm, legMode: LEG_MODE[product.silhouette], source: "art" };
 }

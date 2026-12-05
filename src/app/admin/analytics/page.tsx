@@ -5,7 +5,7 @@ import { PageHeader, Stat } from "@/components/admin/ui";
 import { AreaChart, BarList, Columns } from "@/components/admin/Charts";
 import { byCategory, byCity, byPayment, dailyRevenue, kpis, topProducts, valid } from "@/lib/analytics";
 import { STATUS_LABEL } from "@/lib/data";
-import { cn, pkr } from "@/lib/utils";
+import { cn, money } from "@/lib/utils";
 
 export default function AnalyticsPage() {
   const s = useStore();
@@ -25,7 +25,7 @@ export default function AnalyticsPage() {
         </div>
       </PageHeader>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Net revenue" value={pkr(k.revenue)} delta={k.revenueDelta} />
+        <Stat label="Net revenue" value={money(k.revenue)} delta={k.revenueDelta} />
         <Stat label="Orders" value={String(k.orders)} delta={k.ordersDelta} />
         <Stat label="Units sold" value={String(units)} />
         <Stat label="Cancellation rate" value={`${range.length ? ((cancelled / range.length) * 100).toFixed(1) : 0}%`} hint={`${cancelled} cancelled or returned`} />
@@ -42,7 +42,7 @@ export default function AnalyticsPage() {
           <p className="mb-4 font-semibold">Best-selling products</p>
           <table className="w-full text-sm">
             <thead className="text-left text-[11px] text-muted uppercase"><tr><th className="pb-2">Product</th><th>Units</th><th className="text-right">Revenue</th></tr></thead>
-            <tbody className="divide-y divide-line">{topProducts(range, s.products).slice(0, 8).map((t) => <tr key={t.product!.id}><td className="py-2">{t.product!.name}</td><td>{t.units}</td><td className="text-right">{pkr(t.revenue)}</td></tr>)}</tbody>
+            <tbody className="divide-y divide-line">{topProducts(range, s.products).slice(0, 8).map((t) => <tr key={t.product!.id}><td className="py-2">{t.product!.name}</td><td>{t.units}</td><td className="text-right">{money(t.revenue)}</td></tr>)}</tbody>
           </table>
         </div>
       </div>

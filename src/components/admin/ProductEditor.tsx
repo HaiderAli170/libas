@@ -1,8 +1,9 @@
 "use client";
+import { market } from "@/lib/market";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useStore, useUI } from "@/lib/store";
-import { CATEGORY_META } from "@/lib/data";
+import { CATEGORY_META, marketCategories } from "@/lib/data";
 import type { Category, ColorOption, Gender, Pattern, Product } from "@/lib/types";
 import { GarmentImage } from "@/components/ui/GarmentImage";
 
@@ -42,12 +43,12 @@ export function ProductEditor({ product, onDone }: { product?: Product; onDone: 
         <div><label className="label">Name</label><input className="input" value={p.name} onChange={(e) => set("name", e.target.value)} /></div>
         <div className="grid gap-4 sm:grid-cols-3">
           <div><label className="label">Gender</label><select className="input" value={p.gender} onChange={(e) => set("gender", e.target.value as Gender)}><option value="women">Women</option><option value="men">Men</option></select></div>
-          <div><label className="label">Category</label><select className="input" value={p.category} onChange={(e) => set("category", e.target.value as Category)}>{Object.entries(CATEGORY_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div>
+          <div><label className="label">Category</label><select className="input" value={p.category} onChange={(e) => set("category", e.target.value as Category)}>{marketCategories().map((k) => <option key={k} value={k}>{CATEGORY_META[k].label}</option>)}</select></div>
           <div><label className="label">Pattern</label><select className="input capitalize" value={p.pattern} onChange={(e) => set("pattern", e.target.value as Pattern)}>{PATTERNS.map((x) => <option key={x}>{x}</option>)}</select></div>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <div><label className="label">Price (Rs)</label><input type="number" className="input" value={p.price} onChange={(e) => set("price", +e.target.value)} /></div>
-          <div><label className="label">Compare-at (Rs)</label><input type="number" className="input" value={p.compareAt ?? ""} onChange={(e) => set("compareAt", e.target.value ? +e.target.value : undefined)} /></div>
+          <div><label className="label">Price ({market().currency})</label><input type="number" className="input" value={p.price} onChange={(e) => set("price", +e.target.value)} /></div>
+          <div><label className="label">Compare-at ({market().currency})</label><input type="number" className="input" value={p.compareAt ?? ""} onChange={(e) => set("compareAt", e.target.value ? +e.target.value : undefined)} /></div>
           <div><label className="label">SKU</label><input className="input" value={p.sku} onChange={(e) => set("sku", e.target.value)} /></div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

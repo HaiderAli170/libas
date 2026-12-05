@@ -4,7 +4,7 @@ import { Download, Search } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { Drawer, PageHeader, StatusBadge, Table, exportCsv } from "@/components/admin/ui";
 import { valid } from "@/lib/analytics";
-import { cn, fmtDate, pkr } from "@/lib/utils";
+import { cn, fmtDate, money } from "@/lib/utils";
 import type { Customer } from "@/lib/types";
 
 export default function CustomersPage() {
@@ -30,7 +30,7 @@ export default function CustomersPage() {
             <td className="px-4 text-xs">{r.c.city || "–"}</td>
             <td className="px-4"><span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", r.segment === "VIP" ? "bg-amber-100 text-amber-900" : "bg-cream")}>{r.segment}</span></td>
             <td className="px-4">{r.orders}</td>
-            <td className="px-4 font-medium">{pkr(r.spent)}</td>
+            <td className="px-4 font-medium">{money(r.spent)}</td>
             <td className="px-4 text-xs text-muted">{r.last ? fmtDate(r.last) : "–"}</td>
             <td className="px-4 text-xs">{r.c.blocked ? <span className="text-sale">Blocked</span> : "Active"}</td>
           </tr>
@@ -44,7 +44,7 @@ export default function CustomersPage() {
             <p className="font-semibold">Orders</p>
             <ul className="divide-y divide-line rounded-2xl border border-line">
               {s.orders.filter((o) => o.customerEmail === cur.email).map((o) => (
-                <li key={o.id} className="flex items-center justify-between p-3"><a href={`/admin/orders?open=${o.id}`} className="font-medium underline">#{o.id}</a><span className="text-xs text-muted">{fmtDate(o.createdAt)}</span><StatusBadge status={o.status} /><span>{pkr(o.total)}</span></li>
+                <li key={o.id} className="flex items-center justify-between p-3"><a href={`/admin/orders?open=${o.id}`} className="font-medium underline">#{o.id}</a><span className="text-xs text-muted">{fmtDate(o.createdAt)}</span><StatusBadge status={o.status} /><span>{money(o.total)}</span></li>
               ))}
             </ul>
           </div>

@@ -3,9 +3,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Truck, RotateCcw, ShieldCheck, Banknote, MessageCircle } from "lucide-react";
 import { useStore, useUI } from "@/lib/store";
+import { market } from "@/lib/market";
+import { money } from "@/lib/utils";
 
-const COLS = [
-  { t: "Shop", l: [["Women", "/shop?gender=women"], ["Men", "/shop?gender=men"], ["Unstitched", "/shop?category=unstitched"], ["New In", "/shop?collection=new"], ["Sale", "/shop?collection=sale"]] },
+const cols = () => [
+  { t: "Shop", l: [["Women", "/shop?gender=women"], ["Men", "/shop?gender=men"], [market().feature.label, market().feature.href], ["New In", "/shop?collection=new"], ["Sale", "/shop?collection=sale"]] },
   { t: "Help", l: [["Track your order", "/track"], ["Shipping & delivery", "/help/shipping"], ["Returns & exchanges", "/help/returns"], ["Size guide", "/help/size-guide"], ["FAQs", "/help/faq"], ["Contact us", "/help/contact"]] },
   { t: "Company", l: [["About LIBAAS", "/help/about"], ["Virtual Try-On", "/try-on"], ["Privacy policy", "/help/privacy"], ["Terms of service", "/help/terms"]] },
 ];
@@ -14,15 +16,12 @@ export function Footer() {
   const s = useStore((s) => s.settings);
   const notify = useUI((u) => u.notify);
   const [email, setEmail] = useState("");
+  const m = market();
+  const COLS = cols();
   return (
     <footer className="mt-24 border-t border-line bg-cream">
       <div className="container-x grid gap-6 border-b border-line py-10 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          [Truck, "Nationwide delivery", `Free over Rs ${s.freeShippingThreshold.toLocaleString()}`],
-          [Banknote, "Cash on Delivery", "Pay when it arrives"],
-          [RotateCcw, "7-day exchanges", "Hassle-free returns"],
-          [ShieldCheck, "Secure payments", "Cards, JazzCash, Easypaisa"],
-        ].map(([Icon, a, b]) => {
+        {m.footer.perks.map(([a, b], i) => [[Truck, Banknote, RotateCcw, ShieldCheck][i], a, b.replace("{free}", money(s.freeShippingThreshold))]).map(([Icon, a, b]) => {
           const I = Icon as typeof Truck;
           return (
             <div key={a as string} className="flex items-center gap-4">
@@ -35,7 +34,7 @@ export function Footer() {
       <div className="container-x grid gap-12 py-16 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <p className="font-display text-3xl tracking-[0.18em]">LIBAAS</p>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">Contemporary Pakistani wear for men and women. Designed in Lahore, delivered across Pakistan and worldwide.</p>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">{m.footer.blurb}</p>
           <form
             className="mt-6 flex max-w-sm overflow-hidden rounded-full border border-line bg-white"
             onSubmit={(e) => {
@@ -61,20 +60,20 @@ export function Footer() {
         ))}
         <div className="lg:col-span-2">
           <p className="eyebrow mb-4">Customer care</p>
-          <p className="text-sm">{s.supportPhone}</p>
+          <p className="ltr-nums text-sm">{s.supportPhone}</p>
           <p className="text-sm">{s.supportEmail}</p>
-          <p className="mt-2 text-xs text-muted">Mon–Sat, 10am – 8pm PKT</p>
+          <p className="mt-2 text-xs text-muted">{m.footer.hours}</p>
         </div>
       </div>
       <div className="container-x flex flex-col items-center justify-between gap-4 border-t border-line py-6 text-xs text-muted md:flex-row">
         <p>© 2026 LIBAAS. All rights reserved.</p>
         <div className="flex flex-wrap items-center gap-2">
-          {["Visa", "Mastercard", "JazzCash", "Easypaisa", "COD", "UnionPay"].map((p) => (
+          {m.footer.badges.map((p) => (
             <span key={p} className="rounded-md border border-line bg-white px-2 py-1 text-[10px] font-semibold text-ink">{p}</span>
           ))}
         </div>
       </div>
-      <a href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp" className="fixed right-5 bottom-5 z-40 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-xl transition hover:scale-110">
+      <a href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp" className="fixed end-5 bottom-5 z-40 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-xl transition hover:scale-110">
         <MessageCircle size={24} />
       </a>
     </footer>

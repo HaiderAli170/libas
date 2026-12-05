@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, CameraOff, Download, ImageUp, Loader2, Move, RefreshCw, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useStore, useUI } from "@/lib/store";
 import type { Product } from "@/lib/types";
-import { cn, pkr } from "@/lib/utils";
+import { cn, money } from "@/lib/utils";
 import { GarmentImage } from "@/components/ui/GarmentImage";
 import { imagePose, imageSegmenter, videoPose, videoSegmenter } from "@/lib/tryon/vision";
 import { prepareGarment, type GarmentAsset } from "@/lib/tryon/garment-asset";
@@ -339,7 +339,7 @@ export function TryOnStudio({ product, color, onColor, onProduct, picker }: { pr
 
         {live && (
           <>
-            <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
+            <div className="absolute start-3 top-3 flex flex-col items-start gap-1.5">
               <div className="flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-[11px] backdrop-blur">
                 <span className={cn("size-2 rounded-full", manualMode ? "bg-amber-400" : tracking === "found" ? "animate-pulse bg-emerald-400" : "bg-red-400")} />
                 {manualMode ? "Manual fit · drag to position" : tracking === "found" ? "Body tracked" : "Step back so your upper body is visible"}
@@ -348,7 +348,7 @@ export function TryOnStudio({ product, color, onColor, onProduct, picker }: { pr
                 <div className="flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-[11px] backdrop-blur"><Loader2 size={11} className="animate-spin" /> Preparing garment…</div>
               )}
             </div>
-            <div className="absolute top-3 right-3 flex gap-2">
+            <div className="absolute end-3 top-3 flex gap-2">
               <button onClick={() => setShowAdjust((s) => !s)} className="grid size-9 place-items-center rounded-full bg-black/50 backdrop-blur" aria-label="Adjust fit"><SlidersHorizontal size={16} /></button>
               <button onClick={snapshot} className="grid size-9 place-items-center rounded-full bg-black/50 backdrop-blur" aria-label="Save snapshot"><Download size={16} /></button>
               <button
@@ -385,7 +385,7 @@ export function TryOnStudio({ product, color, onColor, onProduct, picker }: { pr
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="font-medium">{product.name}</p>
-            <p className="text-sm text-muted">{pkr(product.price)} · {color}</p>
+            <p className="text-sm text-muted">{money(product.price)} · {color}</p>
           </div>
           <span className="flex items-center gap-1 rounded-full bg-cream px-2.5 py-1 text-[11px]" title={garmentState === "art" ? "No usable model photo for this item, showing an illustrated garment" : "Garment taken from the product photo"}>
             {garmentState === "preparing" ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}

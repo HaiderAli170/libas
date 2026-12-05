@@ -64,6 +64,26 @@ const SHAPES: Record<Exclude<Silhouette, "unstitched">, { body: string; bottom?:
     bottom: "M70 148 L130 148 L142 290 L112 290 L100 186 L88 290 L58 290 Z",
     trims: (a) => `<path d="M90 41 L100 50 L110 41" fill="none" stroke="${a}" stroke-width="2"/>`,
   },
+  thobe: {
+    // ankle-length, long straight sleeves, Saudi standing collar and placket
+    body: "M60 50 Q80 43 90 41 L110 41 Q120 43 140 50 L158 120 L163 164 L148 166 L140 104 L146 288 Q100 295 54 288 L60 104 L52 166 L37 164 L42 120 Z",
+    trims: (a) => `<path d="M90 41 L90 34 Q100 31 110 34 L110 41" fill="none" stroke="${a}" stroke-width="2"/><path d="M100 41 L100 112" stroke="#0002" stroke-width="1.2"/>${[52, 66, 80, 94].map((y) => `<circle cx="102.5" cy="${y}" r="1.4" fill="#0003"/>`).join("")}<path d="M37 164 L52 166 M148 166 L163 164" stroke="#0002" stroke-width="5"/>`,
+  },
+  abaya: {
+    // floor-length, wide bell sleeves, open front with embroidered edges
+    body: "M60 50 Q80 42 92 40 Q100 44 108 40 Q120 42 140 50 L172 150 L179 178 L150 182 L142 112 L157 292 Q100 300 43 292 L58 112 L50 182 L21 178 L28 150 Z",
+    trims: (a) => `<path d="M93 41 Q97 160 95 292 M107 41 Q103 160 105 292" fill="none" stroke="${a}" stroke-width="2.4" opacity=".85"/><path d="M21 178 L50 182 M150 182 L179 178" stroke="${a}" stroke-width="3" opacity=".85"/><path d="M95 292 Q100 296 105 292 L103 160 Q100 150 97 160 Z" fill="#0002"/>`,
+  },
+  bisht: {
+    // wide ceremonial cloak over a white thobe, gold trim along neckline and front edges
+    body: "M54 48 Q78 38 92 40 L108 40 Q122 38 146 48 L183 200 L177 292 Q100 300 23 292 L17 200 Z",
+    trims: (a) => `<path d="M92 40 L108 40 L113 292 L87 292 Z" fill="#f4f1ea"/><path d="M92 40 L87 292 M108 40 L113 292" stroke="#c9a24a" stroke-width="5"/><path d="M92 40 L87 292 M108 40 L113 292" stroke="#f1d58a" stroke-width="1.4"/><path d="M54 48 Q78 38 92 40 M108 40 Q122 38 146 48" fill="none" stroke="#c9a24a" stroke-width="3"/><path d="M17 200 L23 292 M183 200 L177 292" stroke="${a}" stroke-width="1" opacity=".4"/>`,
+  },
+  headwear: {
+    // shemagh / ghutra draped over the head with an agal
+    body: "M100 10 Q142 12 152 46 L172 150 Q144 128 130 76 Q120 54 100 52 Q80 54 70 76 Q56 128 28 150 L48 46 Q58 12 100 10 Z",
+    trims: () => `<ellipse cx="100" cy="24" rx="40" ry="10" fill="none" stroke="#151515" stroke-width="5"/><ellipse cx="100" cy="24" rx="40" ry="10" fill="none" stroke="#333" stroke-width="1.5" transform="translate(0 5)"/><path d="M78 60 Q100 92 122 60" fill="#e9d6c2"/>`,
+  },
   jeans: {
     body: "M70 146 L130 146 L134 168 L144 290 L110 290 L100 186 L90 290 L56 290 L66 168 Z",
     trims: (a) => `<path d="M70 156 L130 156" stroke="${a}" stroke-width="1" stroke-dasharray="2 2"/><path d="M100 156 L100 184" stroke="${a}" stroke-width="1" stroke-dasharray="2 2"/><path d="M76 160 Q84 172 94 160" fill="none" stroke="${a}" stroke-width="1"/><path d="M106 160 Q116 172 124 160" fill="none" stroke="${a}" stroke-width="1"/><rect x="98" y="148" width="4" height="5" fill="${a}"/>`,

@@ -30,14 +30,14 @@ export function Reviews({ product }: { product: Product }) {
           <h2 className="font-display text-3xl md:text-4xl">Customer reviews</h2>
           <div className="mt-6 flex items-center gap-4">
             <p className="font-display text-6xl">{avg ? avg.toFixed(1) : "–"}</p>
-            <div><Stars value={avg} size={16} /><p className="mt-1 text-xs text-muted">Based on {reviews.length} reviews</p></div>
+            <div><Stars value={avg} size={16} /><p className="mt-1 text-xs text-muted">{`Based on ${reviews.length} reviews`}</p></div>
           </div>
           <div className="mt-6 space-y-2">
             {dist.map(({ n, c }) => (
               <button key={n} onClick={() => setFilter(filter === n ? null : n)} className={cn("flex w-full items-center gap-3 text-xs", filter === n && "font-semibold")}>
                 <span className="w-8">{n} <Star size={10} className="inline fill-ink" /></span>
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sand"><span className="block h-full bg-ink" style={{ width: `${reviews.length ? (c / reviews.length) * 100 : 0}%` }} /></span>
-                <span className="w-6 text-right text-muted">{c}</span>
+                <span className="w-6 text-end text-muted">{c}</span>
               </button>
             ))}
           </div>
@@ -92,7 +92,7 @@ export function Reviews({ product }: { product: Product }) {
                 <p className="mt-3 flex items-center gap-2 text-xs">
                   <b>{r.name}</b>
                   {r.verified && <span className="flex items-center gap-1 text-ok"><BadgeCheck size={13} /> Verified buyer</span>}
-                  <span className="text-muted">· Fit: {r.fit === "true" ? "True to size" : r.fit === "small" ? "Runs small" : "Runs large"}</span>
+                  <span className="text-muted">{`· Fit: ${r.fit === "true" ? "True to size" : r.fit === "small" ? "Runs small" : "Runs large"}`}</span>
                 </p>
               </li>
             ))}

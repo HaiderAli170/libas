@@ -6,7 +6,7 @@ import { PageHeader, Stat, StatusBadge, Table } from "@/components/admin/ui";
 import { AreaChart, BarList } from "@/components/admin/Charts";
 import { dailyRevenue, kpis, topProducts } from "@/lib/analytics";
 import { GarmentImage } from "@/components/ui/GarmentImage";
-import { fmtDateTime, pkr } from "@/lib/utils";
+import { fmtDateTime, money } from "@/lib/utils";
 
 export default function Dashboard() {
   const s = useStore();
@@ -19,9 +19,9 @@ export default function Dashboard() {
     <>
       <PageHeader title="Good afternoon" sub="Here’s what’s happening in your store over the last 30 days." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Revenue" value={pkr(k.revenue)} delta={k.revenueDelta} />
+        <Stat label="Revenue" value={money(k.revenue)} delta={k.revenueDelta} />
         <Stat label="Orders" value={String(k.orders)} delta={k.ordersDelta} />
-        <Stat label="Average order value" value={pkr(k.aov)} delta={k.aovDelta} />
+        <Stat label="Average order value" value={money(k.aov)} delta={k.aovDelta} />
         <Stat label="Customers" value={String(k.customers)} hint={`${s.customers.length} total registered`} />
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
@@ -44,7 +44,7 @@ export default function Dashboard() {
                 <td className="px-4">{o.address.fullName}<p className="text-xs text-muted">{o.address.city}</p></td>
                 <td className="px-4 text-xs text-muted whitespace-nowrap">{fmtDateTime(o.createdAt)}</td>
                 <td className="px-4"><StatusBadge status={o.status} /></td>
-                <td className="px-4 font-medium">{pkr(o.total)}</td>
+                <td className="px-4 font-medium">{money(o.total)}</td>
               </tr>
             ))}
           </Table>

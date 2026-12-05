@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Minus, Plus, X, Truck, ShoppingBag } from "lucide-react";
 import { totals, useStore, useUI } from "@/lib/store";
 import { GarmentImage } from "@/components/ui/GarmentImage";
-import { cn, pkr } from "@/lib/utils";
+import { cn, money } from "@/lib/utils";
 import { useEffect } from "react";
 
 export function CartDrawer() {
@@ -30,7 +30,7 @@ export function CartDrawer() {
           <div className="border-b border-line px-6 py-4">
             <p className="mb-2 flex items-center gap-2 text-xs">
               <Truck size={14} />
-              {t.toFree > 0 ? <>You&apos;re <b>{pkr(t.toFree)}</b> away from free delivery</> : <b className="text-ok">You&apos;ve unlocked free delivery!</b>}
+              {t.toFree > 0 ? <>You&apos;re <b>{money(t.toFree)}</b> away from free delivery</> : <b className="text-ok">You&apos;ve unlocked free delivery!</b>}
             </p>
             <div className="h-1.5 overflow-hidden rounded-full bg-sand"><div className="h-full rounded-full bg-ink transition-all duration-700" style={{ width: `${pct}%` }} /></div>
           </div>
@@ -64,7 +64,7 @@ export function CartDrawer() {
                         <span className="w-6 text-center text-sm">{l.qty}</span>
                         <button className="grid size-8 place-items-center" onClick={() => s.setQty(l.key, l.qty + 1)} aria-label="Increase"><Plus size={13} /></button>
                       </div>
-                      <p className="text-sm font-semibold">{pkr(l.product.price * l.qty)}</p>
+                      <p className="text-sm font-semibold">{money(l.product.price * l.qty)}</p>
                     </div>
                   </div>
                 </li>
@@ -74,10 +74,10 @@ export function CartDrawer() {
         </div>
         {t.lines.length > 0 && (
           <div className="space-y-3 border-t border-line px-6 py-5">
-            <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-semibold">{pkr(t.subtotal)}</span></div>
-            {t.discount > 0 && <div className="flex justify-between text-sm text-ok"><span>Discount ({s.coupon})</span><span>-{pkr(t.discount)}</span></div>}
+            <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-semibold">{money(t.subtotal)}</span></div>
+            {t.discount > 0 && <div className="flex justify-between text-sm text-ok"><span>Discount ({s.coupon})</span><span>-{money(t.discount)}</span></div>}
             <p className="text-xs text-muted">Shipping and discount codes calculated at checkout.</p>
-            <Link href="/checkout" onClick={() => ui.set({ cartOpen: false })} className="btn-dark w-full py-4">Checkout · {pkr(t.total)}</Link>
+            <Link href="/checkout" onClick={() => ui.set({ cartOpen: false })} className="btn-dark w-full py-4">{`Checkout · ${money(t.total)}`}</Link>
             <Link href="/cart" onClick={() => ui.set({ cartOpen: false })} className="btn-light w-full">View bag</Link>
           </div>
         )}

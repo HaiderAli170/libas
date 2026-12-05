@@ -29,7 +29,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const low = s.products.filter((p) => Object.values(p.stock).some((n) => n <= 3)).length;
   const badge: Record<string, number> = { "/admin/orders": pending, "/admin/reviews": reviews, "/admin/inventory": low };
   return (
-    <div className="min-h-screen bg-[#fafaf9]">
+    <div className="min-h-screen bg-[#fafaf9]" translate="no" dir="ltr">
       <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-line bg-white transition-transform lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
         <div className="flex h-16 items-center justify-between px-6">
           <Link href="/admin" className="font-display text-xl tracking-[0.18em]">LIBAAS <span className="font-sans text-[10px] tracking-normal text-muted">ADMIN</span></Link>

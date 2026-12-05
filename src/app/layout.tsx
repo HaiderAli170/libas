@@ -3,6 +3,10 @@ import "@fontsource-variable/jost";
 import "@fontsource-variable/bodoni-moda";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { PREFS_BOOT_SCRIPT } from "@/lib/market";
+import "@fontsource-variable/noto-kufi-arabic";
+import "@fontsource/amiri/400.css";
+import "@fontsource/amiri/700.css";
 
 export const metadata: Metadata = {
   title: { default: "LIBAAS — Pakistani Fashion Online | Shalwar Kameez, Lawn, Suits & More", template: "%s | LIBAAS" },
@@ -16,7 +20,10 @@ export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT_SCRIPT }} />
+      </head>
       <body>
         <Providers>{children}</Providers>
       </body>

@@ -1,7 +1,10 @@
 import { SEED_PHOTOS } from "./photos";
 import type { Category, ColorOption, Coupon, Customer, Gender, Order, OrderStatus, Pattern, PaymentMethod, Product, Review, Silhouette, StoreSettings } from "./types";
 
-export const CATEGORY_META: Record<Category, { label: string; silhouette: Silhouette; genders: Gender[]; blurb: string }> = {
+import type { Market } from "./market";
+import { getMarket } from "./market";
+
+export const CATEGORY_META: Record<Category, { label: string; silhouette: Silhouette; genders: Gender[]; blurb: string; markets?: Market[] }> = {
   "shalwar-kameez": { label: "Shalwar Kameez", silhouette: "kameez", genders: ["men", "women"], blurb: "Timeless two-piece classics, tailored for every occasion." },
   kurta: { label: "Kurtas", silhouette: "kurta", genders: ["men", "women"], blurb: "Easy kurtas for Jummah, office and evenings out." },
   "t-shirts": { label: "T-Shirts", silhouette: "tee", genders: ["men", "women"], blurb: "Supima and pima cotton essentials." },
@@ -11,10 +14,21 @@ export const CATEGORY_META: Record<Category, { label: string; silhouette: Silhou
   unstitched: { label: "Unstitched", silhouette: "unstitched", genders: ["women", "men"], blurb: "Lawn, khaddar and chiffon fabric sets, 2 and 3 piece." },
   dresses: { label: "Dresses & Frocks", silhouette: "dress", genders: ["women"], blurb: "Maxis, frocks and festive gowns." },
   "co-ords": { label: "Co-ord Sets", silhouette: "coord", genders: ["women"], blurb: "Matching sets with modern cuts." },
+  // Saudi Arabia
+  thobes: { label: "Thobes", silhouette: "thobe", genders: ["men"], blurb: "Crisp everyday and occasion thobes, Saudi collar and cuffs.", markets: ["sa"] },
+  bisht: { label: "Bisht", silhouette: "bisht", genders: ["men"], blurb: "Ceremonial cloaks with hand-finished gold trim.", markets: ["sa"] },
+  shemagh: { label: "Shemagh & Ghutra", silhouette: "headwear", genders: ["men"], blurb: "Classic red shemagh and white ghutra.", markets: ["sa"] },
+  abayas: { label: "Abayas", silhouette: "abaya", genders: ["women"], blurb: "Open, closed and embroidered abayas for every day and every occasion.", markets: ["sa"] },
+  kaftans: { label: "Kaftans & Jalabiyas", silhouette: "dress", genders: ["women", "men"], blurb: "Flowing kaftans and jalabiyas for home, Ramadan and Eid.", markets: ["sa"] },
 };
 
-const C = (name: string, hex: string, accent?: string): ColorOption => ({ name, hex, accent });
-const PAL = {
+/** Categories sold in the current market (optionally for one gender). */
+export function marketCategories(gender?: Gender, m: Market = getMarket()): Category[] {
+  return (Object.keys(CATEGORY_META) as Category[]).filter((c) => (CATEGORY_META[c].markets ?? ["pk"]).includes(m) && (!gender || CATEGORY_META[c].genders.includes(gender)));
+}
+
+export const C = (name: string, hex: string, accent?: string): ColorOption => ({ name, hex, accent });
+export const PAL = {
   white: C("Ivory", "#f4f1ea", "#c9b37e"),
   black: C("Jet Black", "#1d1d1f", "#b8975a"),
   navy: C("Navy", "#1f2a44", "#c8a96a"),
@@ -42,7 +56,7 @@ const WOMEN_SIZES = ["XS", "S", "M", "L", "XL"];
 const JEANS_SIZES = ["28", "30", "32", "34", "36"];
 const UNSTITCHED = ["2 Piece", "3 Piece"];
 
-type Seed = [name: string, gender: Gender, category: Category, pattern: Pattern, fabric: string, price: number, colors: ColorOption[], extra?: Partial<Product>];
+export type Seed = [name: string, gender: Gender, category: Category, pattern: Pattern, fabric: string, price: number, colors: ColorOption[], extra?: Partial<Product>];
 
 const seeds: Seed[] = [
   // Men — shalwar kameez
@@ -100,12 +114,12 @@ const seeds: Seed[] = [
   ["Mom Fit Jeans", "women", "jeans", "solid", "Cotton Denim", 4490, [PAL.denim, PAL.black, PAL.lightDenim], { bestseller: true }],
 ];
 
-function slugify(s: string) {
+export function slugify(s: string) {
   return s.toLowerCase().replace(/[—–]/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
 /** Deterministic pseudo-random for stable seed data (SSR == CSR). */
-function rng(seed: number) {
+export function rng(seed: number) {
   let s = seed;
   return () => {
     s = (s * 9301 + 49297) % 233280;
@@ -113,16 +127,26 @@ function rng(seed: number) {
   };
 }
 
-export const seedProducts: Product[] = seeds.map(([name, gender, category, pattern, fabric, price, colors, extra], i) => {
+export interface BuildOpts {
+  idPrefix: string;
+  skuPrefix: string;
+  madeIn: string;
+  sizesFor?: (category: Category, gender: Gender) => string[];
+  describe?: (name: string, fabric: string, pattern: Pattern, category: Category) => string;
+  details?: (fabric: string, category: Category) => string[];
+}
+
+export function buildProducts(rows: Seed[], photos: string[][], o: BuildOpts): Product[] {
+  return rows.map(([name, gender, category, pattern, fabric, price, colors, extra], i) => {
   const r = rng(i + 7);
-  const sizes = category === "unstitched" ? UNSTITCHED : category === "jeans" ? JEANS_SIZES : gender === "men" ? MEN_SIZES : WOMEN_SIZES;
+  const sizes = o.sizesFor ? o.sizesFor(category, gender) : category === "unstitched" ? UNSTITCHED : category === "jeans" ? JEANS_SIZES : gender === "men" ? MEN_SIZES : WOMEN_SIZES;
   const stock: Record<string, number> = {};
   sizes.forEach((s) => (stock[s] = Math.floor(r() * 25) + (r() > 0.85 ? 0 : 2)));
   const meta = CATEGORY_META[category];
   const g = gender === "men" ? "men's" : "women's";
   const days = Math.floor(r() * 120);
   return {
-    id: `p${String(i + 1).padStart(3, "0")}`,
+    id: `${o.idPrefix}${String(i + 1).padStart(3, "0")}`,
     slug: slugify(name),
     name,
     gender,
@@ -134,25 +158,31 @@ export const seedProducts: Product[] = seeds.map(([name, gender, category, patte
     colors,
     sizes,
     stock,
-    description:
-      category === "unstitched"
+    description: o.describe
+      ? o.describe(name, fabric, pattern, category)
+      : category === "unstitched"
         ? `A ${fabric.toLowerCase()} fabric set from our ${g} unstitched range. Get it tailored to your exact measurements, or add our stitching service at checkout. ${meta.blurb}`
         : `Our ${name.toLowerCase()} is cut from ${fabric.toLowerCase()} for all-day comfort, with a refined ${pattern === "solid" ? "clean" : pattern} finish. ${meta.blurb}`,
-    details:
-      category === "unstitched"
+    details: o.details
+      ? o.details(fabric, category)
+      : category === "unstitched"
         ? ["Shirt: 3.0 m printed/embroidered front, back and sleeves", "Dupatta: 2.5 m (3-piece only)", "Trouser: 2.5 m dyed fabric", `Fabric: ${fabric}`]
-        : [`Fabric: ${fabric}`, `Fit: ${category === "jeans" ? "Slim through hip and thigh" : "Regular fit"}`, "Model is 5'11\" / 180 cm wearing size M", "Made in Pakistan"],
+        : [`Fabric: ${fabric}`, `Fit: ${category === "jeans" ? "Slim through hip and thigh" : "Regular fit"}`, "Model is 5'11\" / 180 cm wearing size M", o.madeIn],
     care: ["Hand or machine wash cold", "Do not bleach", "Iron on medium heat", "Dry in shade to protect colour"],
     tags: [pattern, fabric.toLowerCase(), meta.label.toLowerCase()],
     rating: Math.round((3.9 + r() * 1.1) * 10) / 10,
     reviewCount: Math.floor(r() * 220) + 4,
     createdAt: new Date(Date.UTC(2026, 10, 30) - days * 86400000).toISOString(),
     active: true,
-    sku: `LB-${gender === "men" ? "M" : "W"}-${String(i + 1).padStart(4, "0")}`,
-    images: SEED_PHOTOS[i],
+    sku: `${o.skuPrefix}-${gender === "men" ? "M" : "W"}-${String(i + 1).padStart(4, "0")}`,
+    images: photos[i],
     ...extra,
   } as Product;
-});
+  });
+}
+
+export const seedProducts: Product[] = buildProducts(seeds, SEED_PHOTOS, { idPrefix: "p", skuPrefix: "LB", madeIn: "Made in Pakistan" });
+
 
 const CITIES = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Peshawar", "Quetta", "Sialkot", "Hyderabad"];
 export const PK_CITIES = [...CITIES, "Gujranwala", "Bahawalpur", "Sargodha", "Abbottabad", "Sukkur", "Mardan", "Other"];
@@ -174,16 +204,28 @@ export const seedCustomers: Customer[] = NAMES.map((name, i) => ({
 const STATUS_FLOW: OrderStatus[] = ["pending", "confirmed", "packed", "shipped", "out-for-delivery", "delivered"];
 const PAYS: PaymentMethod[] = ["cod", "cod", "card", "jazzcash", "easypaisa", "cod", "bank"];
 
-export const seedOrders: Order[] = Array.from({ length: 64 }, (_, i) => {
+export interface OrderOpts {
+  prefix: string;
+  pays: PaymentMethod[];
+  couriers: string[];
+  freeOver: number;
+  shipping: number;
+  region: (city: string) => string;
+  street: (i: number) => string;
+  tracking: (i: number) => string;
+}
+
+export function buildOrders(products: Product[], customers: Customer[], o: OrderOpts): Order[] {
+  return Array.from({ length: 64 }, (_, i) => {
   const r = rng(i * 13 + 3);
-  const cust = seedCustomers[Math.floor(r() * seedCustomers.length)];
+  const cust = customers[Math.floor(r() * customers.length)];
   const n = 1 + Math.floor(r() * 3);
   const lines = Array.from({ length: n }, () => {
-    const p = seedProducts[Math.floor(r() * seedProducts.length)];
+    const p = products[Math.floor(r() * products.length)];
     return { productId: p.id, name: p.name, size: p.sizes[Math.floor(r() * p.sizes.length)], color: p.colors[0].name, qty: 1 + (r() > 0.8 ? 1 : 0), price: p.price };
   });
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
-  const shipping = subtotal >= 5000 ? 0 : 250;
+  const shipping = subtotal >= o.freeOver ? 0 : o.shipping;
   const daysAgo = Math.floor(Math.pow(r(), 1.6) * 60);
   const created = new Date(Date.UTC(2026, 11, 4) - daysAgo * 86400000 - Math.floor(r() * 86400000));
   let stage = daysAgo > 7 ? 5 : Math.min(5, Math.floor(daysAgo / 1.4));
@@ -191,13 +233,13 @@ export const seedOrders: Order[] = Array.from({ length: 64 }, (_, i) => {
   if (i < 3) stage = 0;
   const history = STATUS_FLOW.slice(0, stage + 1).map((s, k) => ({ status: s, at: new Date(created.getTime() + k * 20 * 3600000).toISOString() }));
   if (cancelled) history.push({ status: "cancelled", at: new Date(created.getTime() + 5 * 3600000).toISOString() });
-  const payment = PAYS[Math.floor(r() * PAYS.length)];
+  const payment = o.pays[Math.floor(r() * o.pays.length)];
   const status = cancelled ? "cancelled" : STATUS_FLOW[stage];
   return {
-    id: `LB${String(10240 + i)}`,
+    id: `${o.prefix}${String(10240 + i)}`,
     createdAt: created.toISOString(),
     customerEmail: cust.email,
-    address: { fullName: cust.name, phone: cust.phone, email: cust.email, city: cust.city, province: "Punjab", address: `House ${10 + i}, Street ${1 + (i % 9)}, Block ${"ABCDEF"[i % 6]}` },
+    address: { fullName: cust.name, phone: cust.phone, email: cust.email, city: cust.city, province: o.region(cust.city), address: o.street(i) },
     lines,
     subtotal,
     discount: 0,
@@ -207,11 +249,24 @@ export const seedOrders: Order[] = Array.from({ length: 64 }, (_, i) => {
     paymentStatus: payment === "cod" ? (status === "delivered" ? "paid" : "unpaid") : "paid",
     shippingMethod: r() > 0.8 ? "express" : "standard",
     status,
-    courier: stage >= 3 ? ["TCS", "Leopards", "M&P", "PostEx"][i % 4] : undefined,
-    trackingNo: stage >= 3 ? `TRK${(88123400 + i * 37).toString()}` : undefined,
+    courier: stage >= 3 ? o.couriers[i % o.couriers.length] : undefined,
+    trackingNo: stage >= 3 ? o.tracking(i) : undefined,
     history,
   } as Order;
-}).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export const seedOrders: Order[] = buildOrders(seedProducts, seedCustomers, {
+  prefix: "LB",
+  pays: PAYS,
+  couriers: ["TCS", "Leopards", "M&P", "PostEx"],
+  freeOver: 5000,
+  shipping: 250,
+  region: () => "Punjab",
+  street: (i) => `House ${10 + i}, Street ${1 + (i % 9)}, Block ${"ABCDEF"[i % 6]}`,
+  tracking: (i) => `TRK${(88123400 + i * 37).toString()}`,
+});
+
 
 const REVIEW_TEXT: [string, string, Review["fit"]][] = [
   ["Exactly like the pictures", "The fabric quality is excellent and the colour is true to the photos. Stitching is neat.", "true"],
@@ -221,13 +276,14 @@ const REVIEW_TEXT: [string, string, Review["fit"]][] = [
   ["Slightly loose", "Comfortable but a bit roomy on the shoulders.", "large"],
   ["Try-on helped a lot", "The virtual try-on gave me a good idea of the colour on me before buying.", "true"],
 ];
-export const seedReviews: Review[] = seedProducts.flatMap((p, i) =>
+export const buildReviews = (products: Product[], names: string[], texts: [string, string, Review["fit"]][]): Review[] =>
+  products.flatMap((p, i) =>
   Array.from({ length: 2 + (i % 3) }, (_, k) => {
-    const t = REVIEW_TEXT[(i + k) % REVIEW_TEXT.length];
+    const t = texts[(i + k) % texts.length];
     return {
       id: `r${i}-${k}`,
       productId: p.id,
-      name: NAMES[(i * 3 + k) % NAMES.length],
+      name: names[(i * 3 + k) % names.length],
       rating: k === 2 ? 4 : 5 - ((i + k) % 2),
       title: t[0],
       body: t[1],
@@ -238,6 +294,7 @@ export const seedReviews: Review[] = seedProducts.flatMap((p, i) =>
     };
   }),
 );
+export const seedReviews: Review[] = buildReviews(seedProducts, NAMES, REVIEW_TEXT);
 
 export const seedCoupons: Coupon[] = [
   { code: "WELCOME10", type: "percent", value: 10, minOrder: 0, active: true, used: 132 },
@@ -266,6 +323,11 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   jazzcash: "JazzCash",
   easypaisa: "Easypaisa",
   bank: "Bank Transfer",
+  mada: "mada",
+  applepay: "Apple Pay",
+  stcpay: "STC Pay",
+  tabby: "Tabby: split in 4, no interest",
+  tamara: "Tamara: pay later",
 };
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {

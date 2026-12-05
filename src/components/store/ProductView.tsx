@@ -6,12 +6,14 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Heart, Minus, Plus, Ruler, ScanFace, Share2, ShieldCheck, Truck, RotateCcw, Banknote, ChevronDown, MapPin, X, Check } from "lucide-react";
 import { useStore, useUI } from "@/lib/store";
-import { CATEGORY_META, PK_CITIES } from "@/lib/data";
+import { CATEGORY_META } from "@/lib/data";
+import { market } from "@/lib/market";
+import { canTryOn } from "@/lib/tryon/can-try-on";
 import { GarmentImage } from "@/components/ui/GarmentImage";
 import { Stars } from "@/components/ui/Stars";
 import { ProductCard } from "./ProductCard";
 import { Reviews } from "./Reviews";
-import { cn, deliveryWindow, pkr } from "@/lib/utils";
+import { cn, deliveryWindow, money } from "@/lib/utils";
 import type { Product } from "@/lib/types";
 
 export function ProductView() {
@@ -41,7 +43,7 @@ function ProductDetail({ product }: { product: Product }) {
   const [qty, setQty] = useState(1);
   const [view, setView] = useState<"front" | "flat" | "detail">("front");
   const [sizeGuide, setSizeGuide] = useState(false);
-  const [city, setCity] = useState("Lahore");
+  const [city, setCity] = useState(market().defaultCity);
   const [sizeErr, setSizeErr] = useState(false);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -104,9 +106,9 @@ function ProductDetail({ product }: { product: Product }) {
                   <GarmentImage product={product} color={color} view={v} />
                 </button>
               ))}
-              <button onClick={() => ui.set({ tryOn: { productId: product.id, color } })} className="grid aspect-[3/4] w-20 place-items-center rounded-xl border-2 border-dashed border-line text-center text-[10px] font-medium hover:border-ink">
+              {canTryOn(product) && <button onClick={() => ui.set({ tryOn: { productId: product.id, color } })} className="grid aspect-[3/4] w-20 place-items-center rounded-xl border-2 border-dashed border-line text-center text-[10px] font-medium hover:border-ink">
                 <span><ScanFace className="mx-auto mb-1" size={18} />Try on</span>
-              </button>
+              </button>}
             </div>
             <div
               className="pd-img relative aspect-[3/4] flex-1 cursor-zoom-in overflow-hidden rounded-3xl bg-cream"
@@ -119,10 +121,10 @@ function ProductDetail({ product }: { product: Product }) {
               <div className="h-full w-full transition-transform duration-300" style={zoom ? { transform: "scale(2)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}>
                 <GarmentImage product={product} color={color} view={view} />
               </div>
-              {off > 0 && <span className="absolute top-4 left-4 rounded-full bg-sale px-3 py-1 text-xs font-semibold text-white">-{off}%</span>}
-              <button onClick={() => ui.set({ tryOn: { productId: product.id, color } })} className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/95 px-5 py-3 text-sm font-medium shadow-xl backdrop-blur transition hover:scale-105">
+              {off > 0 && <span className="absolute start-4 top-4 rounded-full bg-sale px-3 py-1 text-xs font-semibold text-white">-{off}%</span>}
+              {canTryOn(product) && <button onClick={() => ui.set({ tryOn: { productId: product.id, color } })} className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/95 px-5 py-3 text-sm font-medium shadow-xl backdrop-blur transition hover:scale-105">
                 <ScanFace size={17} /> See it on you · Virtual try-on
-              </button>
+              </button>}
             </div>
           </div>
         </div>
@@ -132,12 +134,12 @@ function ProductDetail({ product }: { product: Product }) {
           <div className="lg:sticky lg:top-28">
             <p className="pd-in eyebrow mb-2">{CATEGORY_META[product.category].label} · {product.fabric}</p>
             <h1 className="pd-in font-display text-3xl leading-tight md:text-[42px]">{product.name}</h1>
-            <a href="#reviews" className="pd-in mt-3 flex items-center gap-2 text-sm"><Stars value={avg} /> <span className="text-muted underline-offset-4 hover:underline">{avg.toFixed(1)} · {product.reviewCount} reviews</span></a>
+            <a href="#reviews" className="pd-in mt-3 flex items-center gap-2 text-sm"><Stars value={avg} /> <span className="text-muted underline-offset-4 hover:underline">{`${avg.toFixed(1)} · ${product.reviewCount} reviews`}</span></a>
             <div className="pd-in mt-5 flex items-baseline gap-3">
-              <span className={cn("text-2xl font-semibold", off && "text-sale")}>{pkr(product.price)}</span>
-              {product.compareAt && <><span className="text-muted line-through">{pkr(product.compareAt)}</span><span className="rounded-full bg-sale/10 px-2 py-0.5 text-xs font-medium text-sale">Save {pkr(product.compareAt - product.price)}</span></>}
+              <span className={cn("text-2xl font-semibold", off && "text-sale")}>{money(product.price)}</span>
+              {product.compareAt && <><span className="text-muted line-through">{money(product.compareAt)}</span><span className="rounded-full bg-sale/10 px-2 py-0.5 text-xs font-medium text-sale">Save {money(product.compareAt - product.price)}</span></>}
             </div>
-            <p className="pd-in mt-1 text-xs text-muted">Inclusive of all taxes. SKU {product.sku}</p>
+            <p className="pd-in mt-1 text-xs text-muted">{`Inclusive of all taxes. SKU ${product.sku}`}</p>
 
             <div className="pd-in mt-7">
               <p className="mb-3 text-sm">Colour: <b>{color}</b></p>
@@ -180,9 +182,9 @@ function ProductDetail({ product }: { product: Product }) {
                 <Heart size={18} className={wish ? "fill-sale text-sale" : ""} />
               </button>
             </div>
-            <div className="pd-in mt-2 grid grid-cols-2 gap-2">
+            <div className={cn("pd-in mt-2 grid gap-2", canTryOn(product) ? "grid-cols-2" : "grid-cols-1")}>
               <button onClick={() => add(true)} disabled={stock === 0} className="btn-light py-3.5">Buy it now</button>
-              <button onClick={() => ui.set({ tryOn: { productId: product.id, color } })} className="btn-light py-3.5"><ScanFace size={16} /> Try it on</button>
+              {canTryOn(product) && <button onClick={() => ui.set({ tryOn: { productId: product.id, color } })} className="btn-light py-3.5"><ScanFace size={16} /> Try it on</button>}
             </div>
 
             <div className="pd-in mt-7 rounded-2xl bg-cream p-5 text-sm">
@@ -190,7 +192,7 @@ function ProductDetail({ product }: { product: Product }) {
                 <MapPin size={16} />
                 <span>Deliver to</span>
                 <select value={city} onChange={(e) => setCity(e.target.value)} className="rounded-lg border border-line bg-white px-2 py-1 text-sm" aria-label="City">
-                  {PK_CITIES.map((c) => <option key={c}>{c}</option>)}
+                  {market().cities.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <p className="mt-3 flex items-center gap-3"><Truck size={16} /> Standard: <b>{deliveryWindow(city)}</b></p>
@@ -205,9 +207,9 @@ function ProductDetail({ product }: { product: Product }) {
 
             <div className="pd-in mt-6">
               <Accordion title="Description" open>{product.description}</Accordion>
-              <Accordion title="Details & fabric"><ul className="list-disc space-y-1 pl-5">{product.details.map((d) => <li key={d}>{d}</li>)}</ul></Accordion>
-              <Accordion title="Care"><ul className="list-disc space-y-1 pl-5">{product.care.map((d) => <li key={d}>{d}</li>)}</ul></Accordion>
-              <Accordion title="Shipping & returns">Free delivery on orders over Rs 5,000. Standard delivery 2–5 working days nationwide via TCS, Leopards and PostEx. Exchanges within 7 days of delivery for unworn items with tags. <Link href="/help/returns" className="underline">Read policy</Link>.</Accordion>
+              <Accordion title="Details & fabric"><ul className="list-disc space-y-1 ps-5">{product.details.map((d) => <li key={d}>{d}</li>)}</ul></Accordion>
+              <Accordion title="Care"><ul className="list-disc space-y-1 ps-5">{product.care.map((d) => <li key={d}>{d}</li>)}</ul></Accordion>
+              <Accordion title="Shipping & returns">{market().shippingNote}</Accordion>
             </div>
           </div>
         </div>
@@ -230,8 +232,8 @@ function ProductDetail({ product }: { product: Product }) {
 
       {/* sticky mobile bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-line bg-white/95 p-3 backdrop-blur md:hidden">
-        <button onClick={() => ui.set({ tryOn: { productId: product.id, color } })} className="btn-light px-4" aria-label="Try on"><ScanFace size={18} /></button>
-        <button onClick={() => (size ? add() : document.querySelector(".pd-in button[disabled], .pd-in .min-w-14")?.scrollIntoView({ behavior: "smooth", block: "center" }))} className="btn-dark flex-1">{size ? `Add to bag · ${pkr(product.price * qty)}` : "Select a size"}</button>
+        {canTryOn(product) && <button onClick={() => ui.set({ tryOn: { productId: product.id, color } })} className="btn-light px-4" aria-label="Try on"><ScanFace size={18} /></button>}
+        <button onClick={() => (size ? add() : document.querySelector(".pd-in button[disabled], .pd-in .min-w-14")?.scrollIntoView({ behavior: "smooth", block: "center" }))} className="btn-dark flex-1">{size ? `Add to bag · ${money(product.price * qty)}` : "Select a size"}</button>
       </div>
 
       {sizeGuide && <SizeGuide product={product} onClose={() => setSizeGuide(false)} onPick={(sz) => { setSize(sz); setSizeGuide(false); }} />}
@@ -295,7 +297,7 @@ function SizeGuide({ product, onClose, onPick }: { product: Product; onClose: ()
                 <button onClick={() => onPick(rec)} className="btn-dark py-2">Select {rec}</button>
               </div>
             </div>
-            <table className="mt-6 w-full text-left text-sm">
+            <table className="mt-6 w-full text-start text-sm">
               <thead><tr className="border-b border-line text-xs text-muted uppercase"><th className="py-2">Size</th>{isJeans ? <th>Waist (in)</th> : <><th>Chest (in)</th><th>Length (in)</th></>}</tr></thead>
               <tbody>
                 {product.sizes.map((s) => (

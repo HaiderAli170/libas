@@ -5,7 +5,7 @@ import { useState } from "react";
 import { LogOut, MapPin, Package, User, Heart } from "lucide-react";
 import { useStore, useUI } from "@/lib/store";
 import { STATUS_LABEL } from "@/lib/data";
-import { cn, fmtDate, pkr } from "@/lib/utils";
+import { cn, fmtDate, money } from "@/lib/utils";
 
 export function AuthForm() {
   const s = useStore();
@@ -88,13 +88,13 @@ export function AccountDashboard() {
             orders.length === 0 ? <div className="rounded-3xl bg-cream p-12 text-center"><p className="font-display text-2xl">No orders yet</p><Link href="/shop" className="btn-dark mt-5">Start shopping</Link></div> : (
               <div className="overflow-hidden rounded-2xl border border-line">
                 <table className="w-full text-sm">
-                  <thead className="bg-cream text-left text-xs text-muted uppercase"><tr><th className="p-4">Order</th><th>Date</th><th>Status</th><th>Total</th><th /></tr></thead>
+                  <thead className="bg-cream text-start text-xs text-muted uppercase"><tr><th className="p-4">Order</th><th>Date</th><th>Status</th><th>Total</th><th /></tr></thead>
                   <tbody>
                     {orders.map((o) => (
                       <tr key={o.id} className="border-t border-line">
                         <td className="p-4 font-medium">#{o.id}</td><td>{fmtDate(o.createdAt)}</td>
                         <td><span className="rounded-full bg-cream px-2.5 py-1 text-xs">{STATUS_LABEL[o.status]}</span></td>
-                        <td>{pkr(o.total)}</td><td className="pr-4 text-right"><Link href={`/order/${o.id}`} className="text-xs underline">View</Link></td>
+                        <td>{money(o.total)}</td><td className="pe-4 text-end"><Link href={`/order/${o.id}`} className="text-xs underline">View</Link></td>
                       </tr>
                     ))}
                   </tbody>

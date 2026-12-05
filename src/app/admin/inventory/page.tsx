@@ -4,7 +4,7 @@ import { Download, Search } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { PageHeader, Stat, Table, exportCsv } from "@/components/admin/ui";
 import { GarmentImage } from "@/components/ui/GarmentImage";
-import { cn, pkr } from "@/lib/utils";
+import { cn, money } from "@/lib/utils";
 
 export default function InventoryPage() {
   const s = useStore();
@@ -22,7 +22,7 @@ export default function InventoryPage() {
       </PageHeader>
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Units in stock" value={units.toLocaleString()} />
-        <Stat label="Stock value (retail)" value={pkr(value)} />
+        <Stat label="Stock value (retail)" value={money(value)} />
         <Stat label="Products with low sizes" value={String(lowCount)} hint="3 or fewer units" />
         <Stat label="Products with sold-out sizes" value={String(outCount)} />
       </div>

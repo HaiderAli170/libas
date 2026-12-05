@@ -1,15 +1,15 @@
 "use client";
+import { market } from "@/lib/market";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, X, TrendingUp } from "lucide-react";
 import { useStore, useUI } from "@/lib/store";
 import { GarmentImage } from "@/components/ui/GarmentImage";
-import { CATEGORY_META } from "@/lib/data";
-import { cn, pkr } from "@/lib/utils";
+import { CATEGORY_META, marketCategories } from "@/lib/data";
+import { cn, money } from "@/lib/utils";
 import { searchProducts } from "@/lib/search";
 
-const TRENDING = ["lawn 3 piece", "white kurta", "embroidered", "jeans", "wedding", "khaddar"];
 
 export function SearchOverlay() {
   const ui = useUI();
@@ -53,12 +53,12 @@ export function SearchOverlay() {
             <div className="grid gap-8 py-8 md:grid-cols-2">
               <div>
                 <p className="eyebrow mb-3 flex items-center gap-2"><TrendingUp size={13} /> Trending searches</p>
-                <div className="flex flex-wrap gap-2">{TRENDING.map((t) => <button key={t} onClick={() => setQ(t)} className="chip">{t}</button>)}</div>
+                <div className="flex flex-wrap gap-2">{market().trending.map((t) => <button key={t} onClick={() => setQ(t)} className="chip">{t}</button>)}</div>
               </div>
               <div>
                 <p className="eyebrow mb-3">Popular categories</p>
                 <div className="flex flex-wrap gap-2">
-                  {Object.entries(CATEGORY_META).map(([k, v]) => <Link key={k} onClick={close} href={`/shop?category=${k}`} className="chip">{v.label}</Link>)}
+                  {marketCategories().map((k) => <Link key={k} onClick={close} href={`/shop?category=${k}`} className="chip">{CATEGORY_META[k].label}</Link>)}
                 </div>
               </div>
             </div>
@@ -71,7 +71,7 @@ export function SearchOverlay() {
                   <Link key={p.id} href={`/product/${p.slug}`} onClick={close} className="group">
                     <div className="aspect-[3/4] overflow-hidden rounded-xl bg-cream"><GarmentImage product={p} className="transition group-hover:scale-105" /></div>
                     <p className="mt-2 line-clamp-1 text-xs font-medium">{p.name}</p>
-                    <p className="text-xs text-muted">{pkr(p.price)}</p>
+                    <p className="text-xs text-muted">{money(p.price)}</p>
                   </Link>
                 ))}
               </div>

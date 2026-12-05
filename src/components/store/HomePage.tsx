@@ -11,6 +11,8 @@ import { GarmentImage } from "@/components/ui/GarmentImage";
 import { Counter, Magnetic, MaskReveal, Marquee, Reveal, SplitReveal, Tilt } from "@/components/ui/Motion";
 import { ProductCard } from "./ProductCard";
 import { cn } from "@/lib/utils";
+import { market } from "@/lib/market";
+import { canTryOn } from "@/lib/tryon/can-try-on";
 
 export function HomePage() {
   const products = useStore((s) => s.products).filter((p) => p.active);
@@ -21,7 +23,7 @@ export function HomePage() {
       <ShopByCategory products={products} />
       <HorizontalRail title="New arrivals" eyebrow="Just landed" products={products.filter((p) => p.isNew)} href="/shop?collection=new" />
       <TryOnFeature products={products} />
-      <UnstitchedBanner products={products} />
+      <Banner products={products} />
       <Bestsellers products={products} />
       <Testimonials />
     </>
@@ -31,7 +33,8 @@ export function HomePage() {
 function Hero({ products }: { products: Product[] }) {
   const ref = useRef<HTMLElement>(null);
   const ui = useUI();
-  const picks = [products.find((p) => p.category === "unstitched" && p.gender === "women"), products.find((p) => p.category === "shalwar-kameez" && p.gender === "men"), products.find((p) => p.category === "dresses")].filter(Boolean) as Product[];
+  const home = market().home;
+  const picks = home.picks.map(([cat, g]) => products.find((p) => p.category === cat && (!g || p.gender === g))).filter(Boolean) as Product[];
   useGSAP(
     () => {
       const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
@@ -46,19 +49,20 @@ function Hero({ products }: { products: Product[] }) {
     <section ref={ref} className="grain relative overflow-hidden bg-cream">
       <div className="container-x grid min-h-[calc(100svh-7rem)] items-center gap-10 py-12 lg:grid-cols-12">
         <div className="lg:col-span-6">
-          <p className="hero-fade eyebrow mb-6 flex items-center gap-2"><Sparkles size={13} /> Winter & Festive 2026</p>
-          <SplitReveal as="h1" scroll={false} delay={0.1} text={"Wear the\nmoment."} className="font-display text-[clamp(3.2rem,9vw,8.5rem)] leading-[0.92] font-medium tracking-tight" />
-          <p className="hero-fade mt-6 max-w-md text-base leading-relaxed text-muted">Hand-finished shalwar kameez, unstitched lawn, everyday tees and tailored suits. Now with a virtual fitting room: see it on you before it&apos;s yours.</p>
+          <p className="hero-fade eyebrow mb-6 flex items-center gap-2"><Sparkles size={13} /> {home.eyebrow}</p>
+          <SplitReveal as="h1" scroll={false} delay={0.1} text={home.title} className="font-display text-[clamp(3.2rem,9vw,8.5rem)] leading-[0.92] font-medium tracking-tight" />
+          <p className="hero-fade mt-6 max-w-md text-base leading-relaxed text-muted">{home.body}</p>
           <div className="hero-fade mt-9 flex flex-wrap items-center gap-3">
             <Magnetic><Link href="/shop?gender=women" className="btn-dark px-8 py-4">Shop Women <ArrowRight size={16} /></Link></Magnetic>
             <Magnetic><Link href="/shop?gender=men" className="btn-light px-8 py-4">Shop Men</Link></Magnetic>
-            <button onClick={() => picks[0] && ui.set({ tryOn: { productId: picks[0].id, color: picks[0].colors[0].name } })} className="ml-2 flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline">
+            <button onClick={() => picks[0] && ui.set({ tryOn: { productId: picks[0].id, color: picks[0].colors[0].name } })} className="ms-2 flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline">
               <span className="grid size-9 place-items-center rounded-full bg-white shadow"><ScanFace size={16} /></span> Try it on live
             </button>
           </div>
           <div className="hero-fade mt-12 flex gap-10 text-sm">
-            <div><p className="font-display text-3xl"><Counter to={250} suffix="k+" /></p><p className="text-muted">Happy customers</p></div>
-            <div><p className="font-display text-3xl"><Counter to={120} suffix="+" /></p><p className="text-muted">Cities delivered</p></div>
+            {home.stats.map(([n, suf, label]) => (
+              <div key={label}><p className="ltr-nums font-display text-3xl"><Counter to={n} suffix={suf} /></p><p className="text-muted">{label}</p></div>
+            ))}
             <div><p className="font-display text-3xl">4.8★</p><p className="text-muted">Average rating</p></div>
           </div>
         </div>
@@ -75,10 +79,10 @@ function Hero({ products }: { products: Product[] }) {
               )}
             >
               <div className="hero-float h-full w-full"><GarmentImage product={p} bg={["#f3ede4", "#eef0f3", "#f6ece9"][i]} /></div>
-              <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium backdrop-blur">{p.name.split("—")[0]}</span>
+              <span className="absolute start-3 bottom-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium backdrop-blur">{p.name.split("—")[0]}</span>
             </Link>
           ))}
-          <div className="hero-fade absolute right-2 bottom-10 z-30 flex items-center gap-3 rounded-2xl bg-white/90 p-3 pr-5 shadow-xl backdrop-blur">
+          <div className="hero-fade absolute end-2 bottom-10 z-30 flex items-center gap-3 rounded-2xl bg-white/90 p-3 pe-5 shadow-xl backdrop-blur">
             <span className="grid size-10 place-items-center rounded-xl bg-ink text-white"><Camera size={18} /></span>
             <div className="text-xs"><p className="font-semibold">Virtual fitting room</p><p className="text-muted">Real-time body tracking</p></div>
           </div>
@@ -89,7 +93,7 @@ function Hero({ products }: { products: Product[] }) {
 }
 
 function CategoryMarquee() {
-  const items = ["Unstitched Lawn", "Shalwar Kameez", "Kurtas", "Prince Coats", "Denim", "Festive Edit", "Co-ords", "Essentials"];
+  const items = market().home.marquee;
   return (
     <section className="border-y border-line py-6">
       <Marquee speed={35}>
@@ -104,13 +108,7 @@ function CategoryMarquee() {
 }
 
 function ShopByCategory({ products }: { products: Product[] }) {
-  const tiles: { cat: Category; gender?: Gender; title: string; span: string }[] = [
-    { cat: "unstitched", gender: "women", title: "Unstitched", span: "md:col-span-2 md:row-span-2" },
-    { cat: "shalwar-kameez", gender: "men", title: "Men's Shalwar Kameez", span: "" },
-    { cat: "dresses", gender: "women", title: "Dresses & Frocks", span: "" },
-    { cat: "suits", gender: "men", title: "Suits & Prince Coats", span: "" },
-    { cat: "jeans", title: "Denim", span: "" },
-  ];
+  const tiles: { cat: Category; gender?: Gender; title: string; span: string }[] = market().home.tiles;
   return (
     <section className="container-x py-24">
       <div className="mb-10 flex items-end justify-between">
@@ -151,7 +149,8 @@ function HorizontalRail({ title, eyebrow, products, href }: { title: string; eye
       const mm = gsap.matchMedia();
       mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
         const dist = () => track.current!.scrollWidth - window.innerWidth + 80;
-        gsap.to(track.current, { x: () => -dist(), ease: "none", scrollTrigger: { trigger: ref.current, start: "top top", end: () => `+=${dist()}`, scrub: 1, pin: true, invalidateOnRefresh: true } });
+        const dir = document.documentElement.dir === "rtl" ? 1 : -1; // RTL content overflows to the left
+        gsap.to(track.current, { x: () => dir * dist(), ease: "none", scrollTrigger: { trigger: ref.current, start: "top top", end: () => `+=${dist()}`, scrub: 1, pin: true, invalidateOnRefresh: true } });
       });
       return () => mm.revert();
     },
@@ -180,7 +179,7 @@ function HorizontalRail({ title, eyebrow, products, href }: { title: string; eye
 function TryOnFeature({ products }: { products: Product[] }) {
   const ui = useUI();
   const ref = useRef<HTMLElement>(null);
-  const demo = products.filter((p) => ["kameez", "tee", "dress", "kurta"].includes(p.silhouette)).slice(0, 6);
+  const demo = products.filter((p) => canTryOn(p) && ["kameez", "tee", "dress", "kurta", "thobe", "abaya"].includes(p.silhouette)).slice(0, 6);
   const [i, setI] = useState(0);
   useGSAP(
     () => {
@@ -250,8 +249,9 @@ function TryOnFeature({ products }: { products: Product[] }) {
   );
 }
 
-function UnstitchedBanner({ products }: { products: Product[] }) {
-  const p = products.find((p) => p.category === "unstitched" && p.pattern === "floral") ?? products[0];
+function Banner({ products }: { products: Product[] }) {
+  const b = market().home.banner;
+  const p = products.find((p) => p.category === b.cat && p.gender === b.gender && p.pattern !== "solid") ?? products.find((p) => p.category === b.cat) ?? products[0];
   return (
     <section className="container-x py-24">
       <MaskReveal className="relative h-[70vh] min-h-[460px] rounded-3xl">
@@ -261,10 +261,10 @@ function UnstitchedBanner({ products }: { products: Product[] }) {
       </MaskReveal>
       <div className="relative -mt-[70vh] flex h-[70vh] min-h-[460px] items-center px-8 md:px-16">
         <div className="max-w-md rounded-3xl bg-white/85 p-8 backdrop-blur md:p-10">
-          <p className="eyebrow mb-4">Unstitched · Summer Lawn 26</p>
-          <h3 className="font-display text-4xl leading-tight md:text-5xl">Gulnar. Prints that bloom.</h3>
-          <p className="mt-4 text-sm text-muted">3-piece lawn with chiffon dupatta. Add our tailoring service and get it stitched to your measurements in 7 days.</p>
-          <Link href="/shop?category=unstitched&gender=women" className="btn-dark mt-7">Explore unstitched <ArrowRight size={15} /></Link>
+          <p className="eyebrow mb-4">{b.eyebrow}</p>
+          <h3 className="font-display text-4xl leading-tight md:text-5xl">{b.title}</h3>
+          <p className="mt-4 text-sm text-muted">{b.body}</p>
+          <Link href={`/shop?category=${b.cat}&gender=${b.gender}`} className="btn-dark mt-7">{b.cta} <ArrowRight size={15} /></Link>
         </div>
       </div>
     </section>
@@ -295,18 +295,12 @@ function Bestsellers({ products }: { products: Product[] }) {
 }
 
 function Testimonials() {
-  const items = [
-    ["The try-on is genius. I checked three colours before ordering, and the lawn suit looked exactly as it did on screen.", "Mahnoor S., Lahore"],
-    ["Ordered on Monday, COD delivered in Multan by Wednesday. Stitching quality is top class.", "Hamza R., Multan"],
-    ["Finally a Pakistani store with a smooth checkout. JazzCash payment took ten seconds.", "Ayesha K., Karachi"],
-    ["Bought a prince coat for my barat. The fit guide was spot on.", "Usman T., Islamabad"],
-    ["Exchanges were effortless. Customer care on WhatsApp replied within minutes.", "Hira S., Faisalabad"],
-  ];
+  const items = market().home.testimonials;
   return (
     <section className="py-24">
       <div className="container-x mb-10 text-center">
         <p className="eyebrow mb-3">Reviews</p>
-        <h2 className="font-display text-4xl md:text-5xl">Loved across Pakistan</h2>
+        <h2 className="font-display text-4xl md:text-5xl">{market().home.lovedAcross}</h2>
       </div>
       <Marquee speed={60}>
         {items.map(([q, a]) => (

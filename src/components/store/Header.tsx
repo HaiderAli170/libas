@@ -8,15 +8,7 @@ import { CATEGORY_META } from "@/lib/data";
 import { GarmentImage } from "@/components/ui/GarmentImage";
 import { Marquee } from "@/components/ui/Motion";
 import { cn } from "@/lib/utils";
-import type { Category, Gender } from "@/lib/types";
-
-const MENU: { label: string; href: string; gender?: Gender; cats?: Category[] }[] = [
-  { label: "Women", href: "/shop?gender=women", gender: "women", cats: ["unstitched", "shalwar-kameez", "kurta", "dresses", "co-ords", "t-shirts", "jeans"] },
-  { label: "Men", href: "/shop?gender=men", gender: "men", cats: ["shalwar-kameez", "kurta", "t-shirts", "shirts", "suits", "jeans", "unstitched"] },
-  { label: "Unstitched", href: "/shop?category=unstitched" },
-  { label: "New In", href: "/shop?collection=new" },
-  { label: "Sale", href: "/shop?collection=sale" },
-];
+import { getPrefs, market, MARKETS, switchPrefs, type Market } from "@/lib/market";
 
 export function Header() {
   const ui = useUI();
@@ -25,6 +17,7 @@ export function Header() {
   const user = useStore((s) => s.user);
   const announcement = useStore((s) => s.settings.announcement);
   const products = useStore((s) => s.products);
+  const MENU = market().menu;
   const [mega, setMega] = useState<number | null>(null);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -77,25 +70,26 @@ export function Header() {
                   {m.label}
                 </Link>
               ))}
-              <Link href="/try-on" className="nav-item ml-1 inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[13px] font-medium hover:border-ink">
+              <Link href="/try-on" className="nav-item ms-1 inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[13px] font-medium hover:border-ink">
                 <ScanFace size={14} /> Try-On
               </Link>
             </nav>
           </div>
           <div className="flex items-center gap-1">
-            <button onClick={() => ui.set({ searchOpen: true })} className="nav-item flex items-center gap-2 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-cream md:border md:border-line md:pr-10" aria-label="Search">
-              <Search size={18} className="text-ink" /> <span className="hidden lg:inline">Search lawn, kurta, jeans…</span>
+            <MarketSwitch className="max-md:hidden" />
+            <button onClick={() => ui.set({ searchOpen: true })} className="nav-item flex items-center gap-2 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-cream md:border md:border-line md:pe-10" aria-label="Search">
+              <Search size={18} className="text-ink" /> <span className="hidden lg:inline">{market().searchHint}</span>
             </button>
             <Link href={user ? "/account" : "/account/login"} className="nav-item grid size-10 place-items-center rounded-full hover:bg-cream" aria-label="Account">
               <User size={19} />
             </Link>
             <Link href="/wishlist" className="nav-item relative grid size-10 place-items-center rounded-full hover:bg-cream max-sm:hidden" aria-label="Wishlist">
               <Heart size={19} />
-              {wish > 0 && <span className="absolute top-1 right-1 grid size-4 place-items-center rounded-full bg-ink text-[9px] text-white">{wish}</span>}
+              {wish > 0 && <span className="absolute top-1 end-1 grid size-4 place-items-center rounded-full bg-ink text-[9px] text-white">{wish}</span>}
             </Link>
             <button onClick={() => ui.set({ cartOpen: true })} className="nav-item relative grid size-10 place-items-center rounded-full hover:bg-cream" aria-label={`Cart, ${count} items`}>
               <ShoppingBag size={19} />
-              {count > 0 && <span className="absolute top-1 right-0.5 grid size-4 place-items-center rounded-full bg-ink text-[9px] text-white">{count}</span>}
+              {count > 0 && <span className="absolute top-1 end-0.5 grid size-4 place-items-center rounded-full bg-ink text-[9px] text-white">{count}</span>}
             </button>
           </div>
         </div>
@@ -129,7 +123,7 @@ export function Header() {
                 {featured.map((p) => (
                   <Link key={p.id} href={`/product/${p.slug}`} className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-cream">
                     <GarmentImage product={p} className="transition duration-700 group-hover:scale-105" />
-                    <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 text-xs font-medium">{p.name}</span>
+                    <span className="absolute start-3 bottom-3 rounded-full bg-white px-3 py-1 text-xs font-medium">{p.name}</span>
                   </Link>
                 ))}
               </div>
@@ -142,8 +136,33 @@ export function Header() {
   );
 }
 
+/** Market (country) and language picker. Switching reloads into the other storefront. */
+export function MarketSwitch({ className }: { className?: string }) {
+  const { market: m, lang } = getPrefs();
+  return (
+    <div className={cn("flex items-center gap-1 text-xs", className)} translate="no">
+      <select
+        aria-label="Market"
+        value={m}
+        onChange={(e) => switchPrefs({ market: e.target.value as Market })}
+        className="cursor-pointer rounded-full border border-line bg-white px-2.5 py-2 outline-none hover:border-ink"
+      >
+        {Object.values(MARKETS).map((x) => (
+          <option key={x.code} value={x.code}>{x.flag} {x.code === "sa" ? "السعودية" : x.name}</option>
+        ))}
+      </select>
+      {MARKETS[m].langs.length > 1 && (
+        <button onClick={() => switchPrefs({ lang: lang === "ar" ? "en" : "ar" })} className="rounded-full border border-line px-3 py-2 font-medium hover:border-ink" aria-label="Language">
+          {lang === "ar" ? "EN" : "عربي"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function MobileMenu() {
   const ui = useUI();
+  const MENU = market().menu;
   return (
     <div className={cn("fixed inset-0 z-[60] md:hidden", ui.menuOpen ? "visible" : "invisible")}>
       <div className={cn("absolute inset-0 bg-black/40 transition", ui.menuOpen ? "opacity-100" : "opacity-0")} onClick={() => ui.set({ menuOpen: false })} />
@@ -165,6 +184,7 @@ function MobileMenu() {
           </div>
         ))}
         <div className="mt-6 grid gap-3 text-sm">
+          <MarketSwitch />
           <Link href="/try-on" className="btn-dark"><ScanFace size={16} /> Virtual Try-On</Link>
           <Link href="/track">Track order</Link>
           <Link href="/wishlist">Wishlist</Link>

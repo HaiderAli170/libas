@@ -1,4 +1,5 @@
 "use client";
+import { market } from "@/lib/market";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Download, Printer, Search } from "lucide-react";
@@ -7,7 +8,7 @@ import { Drawer, PageHeader, StatusBadge, Table, exportCsv } from "@/components/
 import { PAYMENT_LABEL, STATUS_FLOW, STATUS_LABEL } from "@/lib/data";
 import type { Order, OrderStatus, PaymentMethod } from "@/lib/types";
 import { GarmentImage } from "@/components/ui/GarmentImage";
-import { cn, fmtDateTime, pkr } from "@/lib/utils";
+import { cn, fmtDateTime, money } from "@/lib/utils";
 
 const TABS: (OrderStatus | "all")[] = ["all", "pending", "confirmed", "packed", "shipped", "out-for-delivery", "delivered", "cancelled", "returned"];
 
@@ -44,7 +45,7 @@ export default function OrdersPage() {
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative min-w-64 flex-1"><Search size={15} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" /><input className="input py-2.5 pl-10" placeholder="Search order #, name, phone, email, city" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <select className="input w-auto py-2.5" value={pay} onChange={(e) => setPay(e.target.value as PaymentMethod)}><option value="">All payments</option>{Object.entries(PAYMENT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select className="input w-auto py-2.5" value={pay} onChange={(e) => setPay(e.target.value as PaymentMethod)}><option value="">All payments</option>{market().payments.map((k) => <option key={k} value={k}>{PAYMENT_LABEL[k]}</option>)}</select>
         {sel.length > 0 && (
           <div className="flex items-center gap-2 rounded-xl bg-ink px-3 py-1.5 text-sm text-white">
             {sel.length} selected ·
@@ -64,7 +65,7 @@ export default function OrdersPage() {
             <td className="px-4 text-xs">{o.lines.reduce((a, l) => a + l.qty, 0)}</td>
             <td className="px-4 text-xs">{PAYMENT_LABEL[o.payment]}<p className={o.paymentStatus === "paid" ? "text-ok" : "text-amber-700"}>{o.paymentStatus}</p></td>
             <td className="px-4"><StatusBadge status={o.status} /></td>
-            <td className="px-4 font-medium">{pkr(o.total)}</td>
+            <td className="px-4 font-medium">{money(o.total)}</td>
           </tr>
         ))}
       </Table>
@@ -80,7 +81,7 @@ function OrderPanel({ order }: { order: Order }) {
   const s = useStore();
   const notify = useUI((u) => u.notify);
   const [note, setNote] = useState("");
-  const [courier, setCourier] = useState(order.courier ?? "TCS");
+  const [courier, setCourier] = useState(order.courier ?? market().couriers[0]);
   const [tracking, setTracking] = useState(order.trackingNo ?? "");
   const next = STATUS_FLOW[STATUS_FLOW.indexOf(order.status) + 1];
   return (
@@ -119,21 +120,21 @@ function OrderPanel({ order }: { order: Order }) {
               <li key={i} className="flex items-center gap-3 p-3 text-sm">
                 <div className="h-14 w-11 overflow-hidden rounded-lg bg-cream">{p && <GarmentImage product={p} color={l.color} />}</div>
                 <div className="flex-1"><p>{l.name}</p><p className="text-xs text-muted">{l.color} · {l.size} · {p?.sku}</p></div>
-                <p className="text-xs text-muted">{l.qty} × {pkr(l.price)}</p>
-                <p className="w-24 text-right font-medium">{pkr(l.qty * l.price)}</p>
+                <p className="text-xs text-muted">{l.qty} × {money(l.price)}</p>
+                <p className="w-24 text-right font-medium">{money(l.qty * l.price)}</p>
               </li>
             );
           })}
         </ul>
         <div className="mt-3 space-y-1 text-right text-sm">
-          <p>Subtotal {pkr(order.subtotal)}</p>
-          {order.discount > 0 && <p className="text-ok">Discount {order.coupon} -{pkr(order.discount)}</p>}
-          <p>Delivery {pkr(order.shipping)}</p>
-          <p className="text-base font-semibold">Total {pkr(order.total)}</p>
+          <p>Subtotal {money(order.subtotal)}</p>
+          {order.discount > 0 && <p className="text-ok">Discount {order.coupon} -{money(order.discount)}</p>}
+          <p>Delivery {money(order.shipping)}</p>
+          <p className="text-base font-semibold">Total {money(order.total)}</p>
         </div>
       </div>
       <div className="grid gap-3 rounded-2xl border border-line p-4 md:grid-cols-3">
-        <div><label className="label">Courier</label><select className="input py-2" value={courier} onChange={(e) => setCourier(e.target.value)}>{["TCS", "Leopards", "M&P", "PostEx", "Trax", "BlueEx"].map((c) => <option key={c}>{c}</option>)}</select></div>
+        <div><label className="label">Courier</label><select className="input py-2" value={courier} onChange={(e) => setCourier(e.target.value)}>{market().couriers.map((c) => <option key={c}>{c}</option>)}</select></div>
         <div><label className="label">Tracking #</label><input className="input py-2" value={tracking} onChange={(e) => setTracking(e.target.value)} /></div>
         <button className="btn-light self-end py-2.5" onClick={() => { s.updateOrder(order.id, { courier, trackingNo: tracking }); notify("Shipping info saved"); }}>Save</button>
       </div>

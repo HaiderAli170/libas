@@ -5,11 +5,12 @@ import { useStore } from "@/lib/store";
 import { TryOnStudio } from "./TryOnStudio";
 import { GarmentImage } from "@/components/ui/GarmentImage";
 import { SplitReveal } from "@/components/ui/Motion";
-import { cn, pkr } from "@/lib/utils";
+import { canTryOn } from "@/lib/tryon/can-try-on";
+import { cn, money } from "@/lib/utils";
 import type { Gender } from "@/lib/types";
 
 export function TryOnPage() {
-  const products = useStore((s) => s.products).filter((p) => p.active);
+  const products = useStore((s) => s.products).filter((p) => p.active && canTryOn(p));
   const [gender, setGender] = useState<Gender>("women");
   const list = products.filter((p) => p.gender === gender);
   const [pid, setPid] = useState<string>();
@@ -39,12 +40,12 @@ export function TryOnPage() {
           </div>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-5">
             {list.map((p) => (
-              <button key={p.id} onClick={() => { setPid(p.id); setColor(undefined); }} className={cn("group text-left")}>
+              <button key={p.id} onClick={() => { setPid(p.id); setColor(undefined); }} className={cn("group text-start")}>
                 <div className={cn("aspect-[3/4] overflow-hidden rounded-2xl border-2 bg-cream transition", p.id === product.id ? "border-ink" : "border-transparent group-hover:border-line")}>
                   <GarmentImage product={p} />
                 </div>
                 <p className="mt-1.5 line-clamp-1 text-xs font-medium">{p.name}</p>
-                <p className="text-[11px] text-muted">{pkr(p.price)}</p>
+                <p className="text-[11px] text-muted">{money(p.price)}</p>
               </button>
             ))}
           </div>

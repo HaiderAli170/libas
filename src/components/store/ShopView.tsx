@@ -8,16 +8,12 @@ import { CATEGORY_META } from "@/lib/data";
 import type { Category, Product } from "@/lib/types";
 import { ProductCard } from "./ProductCard";
 import { searchProducts } from "@/lib/search";
-import { cn, pkr } from "@/lib/utils";
+import { market } from "@/lib/market";
+import { cn, money } from "@/lib/utils";
 
 const SORTS = { featured: "Featured", new: "Newest", "price-asc": "Price: low to high", "price-desc": "Price: high to low", rating: "Top rated", popular: "Most popular" } as const;
 type SortKey = keyof typeof SORTS;
-const PRICE = [
-  ["0-2999", "Under Rs 3,000"],
-  ["3000-5999", "Rs 3,000 – 5,999"],
-  ["6000-9999", "Rs 6,000 – 9,999"],
-  ["10000-999999", "Rs 10,000+"],
-];
+
 const PAGE = 12;
 
 export function ShopView() {
@@ -96,7 +92,7 @@ export function ShopView() {
   }, [base]);
 
   const title = q ? `Results for “${q}”` : cats.length === 1 ? CATEGORY_META[cats[0]].label : collection === "new" ? "New Arrivals" : collection === "sale" ? "Sale" : collection === "bestsellers" ? "Bestsellers" : "All Products";
-  const active = [...cats.map((c) => ["category", c, CATEGORY_META[c]?.label]), ...sizes.map((s) => ["size", s, `Size ${s}`]), ...colors.map((c) => ["color", c, c]), ...fabrics.map((f) => ["fabric", f, f]), ...prices.map((p) => ["price", p, PRICE.find((x) => x[0] === p)?.[1]])] as [string, string, string][];
+  const active = [...cats.map((c) => ["category", c, CATEGORY_META[c]?.label]), ...sizes.map((s) => ["size", s, `Size ${s}`]), ...colors.map((c) => ["color", c, c]), ...fabrics.map((f) => ["fabric", f, f]), ...prices.map((p) => ["price", p, market().priceBuckets.find((x) => x[0] === p)?.[1]])] as [string, string, string][];
 
   const Filters = (
     <div className="space-y-1">
@@ -120,7 +116,7 @@ export function ShopView() {
           {facets.colors.map(([k, n]) => {
             const [name, hex] = k.split("|");
             return (
-              <button key={k} onClick={() => setParam("color", name, true)} className={cn("flex items-center gap-2 rounded-lg px-1 py-1 text-left text-xs", colors.includes(name) && "bg-cream font-semibold")}>
+              <button key={k} onClick={() => setParam("color", name, true)} className={cn("flex items-center gap-2 rounded-lg px-1 py-1 text-start text-xs", colors.includes(name) && "bg-cream font-semibold")}>
                 <span className={cn("size-5 shrink-0 rounded-full border border-black/10", colors.includes(name) && "ring-2 ring-ink ring-offset-1")} style={{ background: hex }} /> {name} <span className="text-muted">({n})</span>
               </button>
             );
@@ -128,7 +124,7 @@ export function ShopView() {
         </div>
       </Facet>
       <Facet title="Price">
-        {PRICE.map(([k, l]) => <Check key={k} checked={prices.includes(k)} onChange={() => setParam("price", k, true)} label={l} />)}
+        {market().priceBuckets.map(([k, l]) => <Check key={k} checked={prices.includes(k)} onChange={() => setParam("price", k, true)} label={l} />)}
       </Facet>
       <Facet title="Fabric" closed>
         {facets.fabrics.map(([f, n]) => <Check key={f} checked={fabrics.includes(f)} onChange={() => setParam("fabric", f, true)} label={f} count={n} />)}
@@ -148,15 +144,15 @@ export function ShopView() {
       <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <h1 className="font-display text-4xl md:text-6xl">{gender && !q ? <span className="capitalize">{gender}&apos;s </span> : null}{title}</h1>
-          <p className="mt-2 text-sm text-muted">{filtered.length} products{cats.length === 1 && ` · ${CATEGORY_META[cats[0]].blurb}`}</p>
+          <p className="mt-2 text-sm text-muted">{`${filtered.length} products`}{cats.length === 1 && ` · ${CATEGORY_META[cats[0]].blurb}`}</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => setMobile(true)} className="chip py-2 lg:hidden"><SlidersHorizontal size={14} /> Filters {active.length > 0 && `(${active.length})`}</button>
           <div className="relative">
-            <select value={sort} onChange={(e) => setParam("sort", e.target.value)} className="appearance-none rounded-full border border-line bg-white py-2 pr-9 pl-4 text-xs outline-none hover:border-ink" aria-label="Sort by">
+            <select value={sort} onChange={(e) => setParam("sort", e.target.value)} className="appearance-none rounded-full border border-line bg-white py-2 ps-4 pe-9 text-xs outline-none hover:border-ink" aria-label="Sort by">
               {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
-            <ChevronDown size={14} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+            <ChevronDown size={14} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2" />
           </div>
           <div className="hidden rounded-full border border-line p-1 lg:flex">
             <button aria-label="3 columns" onClick={() => setCols(3)} className={cn("rounded-full p-1.5", cols === 3 && "bg-cream")}><Grid2x2 size={15} /></button>
@@ -187,7 +183,7 @@ export function ShopView() {
               </div>
               {shown < filtered.length && (
                 <div className="mt-14 flex flex-col items-center gap-3">
-                  <p className="text-xs text-muted">Showing {Math.min(shown, filtered.length)} of {filtered.length}</p>
+                  <p className="text-xs text-muted">{`Showing ${Math.min(shown, filtered.length)} of ${filtered.length}`}</p>
                   <div className="h-0.5 w-48 overflow-hidden rounded bg-sand"><div className="h-full bg-ink" style={{ width: `${(shown / filtered.length) * 100}%` }} /></div>
                   <button onClick={() => setShown((s) => s + PAGE)} className="btn-light mt-2">Load more</button>
                 </div>
@@ -203,7 +199,7 @@ export function ShopView() {
         <div className={cn("absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-6 transition-transform duration-500 ease-out-expo", mobile ? "translate-y-0" : "translate-y-full")}>
           <div className="mb-4 flex items-center justify-between"><p className="font-display text-2xl">Filters</p><button onClick={() => setMobile(false)} aria-label="Close filters"><X /></button></div>
           {Filters}
-          <button onClick={() => setMobile(false)} className="btn-dark sticky bottom-0 mt-4 w-full">Show {filtered.length} products</button>
+          <button onClick={() => setMobile(false)} className="btn-dark sticky bottom-0 mt-4 w-full">{`Show ${filtered.length} products`}</button>
         </div>
       </div>
     </div>
@@ -230,4 +226,4 @@ function Check({ checked, onChange, label, count }: { checked: boolean; onChange
     </label>
   );
 }
-export { pkr };
+export { money };

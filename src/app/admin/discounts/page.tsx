@@ -1,10 +1,11 @@
 "use client";
+import { market } from "@/lib/market";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useStore, useUI } from "@/lib/store";
 import { Drawer, PageHeader, Table } from "@/components/admin/ui";
 import type { Coupon } from "@/lib/types";
-import { cn, fmtDate, pkr } from "@/lib/utils";
+import { cn, fmtDate, money } from "@/lib/utils";
 
 export default function DiscountsPage() {
   const s = useStore();
@@ -30,8 +31,8 @@ export default function DiscountsPage() {
         {s.coupons.map((c) => (
           <tr key={c.code} className="cursor-pointer hover:bg-cream/50" onClick={() => { setIsNew(false); setErr(""); setEdit(c); }}>
             <td className="px-4 py-3 font-mono font-semibold">{c.code}</td>
-            <td className="px-4">{c.type === "percent" ? `${c.value}% off` : c.type === "fixed" ? `${pkr(c.value)} off` : "Free shipping"}</td>
-            <td className="px-4">{c.minOrder ? pkr(c.minOrder) : "None"}</td>
+            <td className="px-4">{c.type === "percent" ? `${c.value}% off` : c.type === "fixed" ? `${money(c.value)} off` : "Free shipping"}</td>
+            <td className="px-4">{c.minOrder ? money(c.minOrder) : "None"}</td>
             <td className="px-4">{c.used}{c.usageLimit ? ` / ${c.usageLimit}` : ""}</td>
             <td className="px-4 text-xs text-muted">{c.expiresAt ? fmtDate(c.expiresAt) : "Never"}</td>
             <td className="px-4" onClick={(e) => e.stopPropagation()}><button onClick={() => s.upsertCoupon({ ...c, active: !c.active })} className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-medium", c.active ? "bg-emerald-50 text-emerald-800" : "bg-neutral-100 text-neutral-600")}>{c.active ? "Active" : "Inactive"}</button></td>
@@ -45,10 +46,10 @@ export default function DiscountsPage() {
             <div><label className="label">Code</label><input className="input font-mono" disabled={!isNew} value={edit.code} onChange={(e) => setEdit({ ...edit, code: e.target.value.toUpperCase().replace(/\s/g, "") })} /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><label className="label">Type</label><select className="input" value={edit.type} onChange={(e) => setEdit({ ...edit, type: e.target.value as Coupon["type"] })}><option value="percent">Percentage</option><option value="fixed">Fixed amount</option><option value="shipping">Free shipping</option></select></div>
-              {edit.type !== "shipping" && <div><label className="label">{edit.type === "percent" ? "Percent" : "Amount (Rs)"}</label><input type="number" className="input" value={edit.value} onChange={(e) => setEdit({ ...edit, value: +e.target.value })} /></div>}
+              {edit.type !== "shipping" && <div><label className="label">{edit.type === "percent" ? "Percent" : "Amount ({market().currency})"}</label><input type="number" className="input" value={edit.value} onChange={(e) => setEdit({ ...edit, value: +e.target.value })} /></div>}
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="label">Minimum order (Rs)</label><input type="number" className="input" value={edit.minOrder} onChange={(e) => setEdit({ ...edit, minOrder: +e.target.value })} /></div>
+              <div><label className="label">Minimum order ({market().currency})</label><input type="number" className="input" value={edit.minOrder} onChange={(e) => setEdit({ ...edit, minOrder: +e.target.value })} /></div>
               <div><label className="label">Usage limit</label><input type="number" className="input" placeholder="Unlimited" value={edit.usageLimit ?? ""} onChange={(e) => setEdit({ ...edit, usageLimit: e.target.value ? +e.target.value : undefined })} /></div>
             </div>
             <div><label className="label">Expires</label><input type="date" className="input" value={edit.expiresAt?.slice(0, 10) ?? ""} onChange={(e) => setEdit({ ...edit, expiresAt: e.target.value ? new Date(e.target.value).toISOString() : undefined })} /></div>

@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { pkr } from "@/lib/utils";
+import { money } from "@/lib/utils";
 
 /** Single-series charts in the store's ink colour. Recessive grid, thin marks, hover tooltips. */
-export function AreaChart({ data, height = 220, format = pkr }: { data: { label: string; value: number }[]; height?: number; format?: (n: number) => string }) {
+export function AreaChart({ data, height = 220, format = money }: { data: { label: string; value: number }[]; height?: number; format?: (n: number) => string }) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 720, H = height, P = { l: 56, r: 12, t: 12, b: 26 };
   const max = Math.max(1, ...data.map((d) => d.value)) * 1.1;
@@ -46,7 +46,7 @@ export function AreaChart({ data, height = 220, format = pkr }: { data: { label:
   );
 }
 
-export function BarList({ data, format = pkr }: { data: { label: string; value: number; sub?: string }[]; format?: (n: number) => string }) {
+export function BarList({ data, format = money }: { data: { label: string; value: number; sub?: string }[]; format?: (n: number) => string }) {
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <ul className="space-y-3">

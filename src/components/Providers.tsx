@@ -1,20 +1,49 @@
 "use client";
-import { useEffect } from "react";
+import { Fragment, useEffect, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { useStore, useUI } from "@/lib/store";
+import { loadMarket, useStore, useUI } from "@/lib/store";
+import { loadPrefs } from "@/lib/market";
+import { startTranslator, trTitle, watchTitle } from "@/lib/i18n/translate";
 import { Check } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
+const PK_HOME_TITLE = "LIBAAS — Pakistani Fashion Online | Shalwar Kameez, Lawn, Suits & More";
+const SA_HOME_TITLE = "LIBAAS — Saudi Fashion Online | Abayas, Thobes, Bishts & More";
+
 export function Providers({ children }: { children: React.ReactNode }) {
+  // bumping the key remounts the app once the chosen market's data is loaded,
+  // so everything (prices, cities, copy) renders for that market
+  const [epoch, setEpoch] = useState(0);
   useEffect(() => {
-    useStore.persist.rehydrate();
+    const prefs = loadPrefs();
+    loadMarket(prefs.market).then(() => {
+      if (prefs.market !== "pk") setEpoch(1);
+      requestAnimationFrame(() => {
+        if (prefs.lang === "ar") {
+          const extra: Record<string, string> = {};
+          useStore.getState().products.forEach((p) => {
+            if (p.nameAr) extra[p.name] = p.nameAr;
+            if (p.descriptionAr) extra[p.description] = p.descriptionAr;
+          });
+          startTranslator(extra);
+        }
+        if (prefs.market !== "pk") {
+          watchTitle((t) => {
+            const en = t.replace(PK_HOME_TITLE, SA_HOME_TITLE);
+            return prefs.lang === "ar" ? trTitle(en) : en;
+          });
+        }
+        document.documentElement.classList.remove("prefs-pending");
+        ScrollTrigger.refresh();
+      });
+    });
   }, []);
   return (
     <>
-      {children}
+      <Fragment key={epoch}>{children}</Fragment>
       <Toaster />
     </>
   );

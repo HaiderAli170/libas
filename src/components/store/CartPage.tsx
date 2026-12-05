@@ -5,7 +5,7 @@ import { Minus, Plus, Trash2, Heart, Tag, Truck, Lock } from "lucide-react";
 import { totals, useStore, useUI } from "@/lib/store";
 import { GarmentImage } from "@/components/ui/GarmentImage";
 import { ProductCard } from "./ProductCard";
-import { pkr } from "@/lib/utils";
+import { money } from "@/lib/utils";
 
 export function CouponBox() {
   const s = useStore();
@@ -46,7 +46,7 @@ export function CartPage() {
         <div className="mt-10 grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <div className="mb-6 rounded-2xl border border-line p-4 text-sm">
-              <p className="flex items-center gap-2"><Truck size={16} />{t.toFree > 0 ? <>Add <b>{pkr(t.toFree)}</b> more for free delivery</> : <b className="text-ok">Free delivery unlocked</b>}</p>
+              <p className="flex items-center gap-2"><Truck size={16} />{t.toFree > 0 ? <>Add <b>{money(t.toFree)}</b> more for free delivery</> : <b className="text-ok">Free delivery unlocked</b>}</p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sand"><div className="h-full bg-ink transition-all" style={{ width: `${Math.min(100, (t.subtotal / s.settings.freeShippingThreshold) * 100)}%` }} /></div>
             </div>
             <ul className="divide-y divide-line border-y border-line">
@@ -58,9 +58,9 @@ export function CartPage() {
                       <div>
                         <Link href={`/product/${l.product.slug}`} className="font-medium hover:underline">{l.product.name}</Link>
                         <p className="mt-1 text-sm text-muted">{l.color} · Size {l.size}</p>
-                        <p className="mt-1 text-sm">{pkr(l.product.price)}</p>
+                        <p className="mt-1 text-sm">{money(l.product.price)}</p>
                       </div>
-                      <p className="font-semibold">{pkr(l.product.price * l.qty)}</p>
+                      <p className="font-semibold">{money(l.product.price * l.qty)}</p>
                     </div>
                     <div className="mt-auto flex items-center gap-4">
                       <div className="flex items-center rounded-full border border-line">
@@ -81,11 +81,11 @@ export function CartPage() {
               <h2 className="font-display text-2xl">Order summary</h2>
               <CouponBox />
               <div className="space-y-2 border-t border-line pt-4 text-sm">
-                <div className="flex justify-between"><span>Subtotal ({t.count} items)</span><span>{pkr(t.subtotal)}</span></div>
-                {t.discount > 0 && <div className="flex justify-between text-ok"><span>Discount</span><span>-{pkr(t.discount)}</span></div>}
-                <div className="flex justify-between"><span>Delivery</span><span>{t.shipping === 0 ? "Free" : pkr(t.shipping)}</span></div>
+                <div className="flex justify-between"><span>Subtotal ({t.count} items)</span><span>{money(t.subtotal)}</span></div>
+                {t.discount > 0 && <div className="flex justify-between text-ok"><span>Discount</span><span>-{money(t.discount)}</span></div>}
+                <div className="flex justify-between"><span>Delivery</span><span>{t.shipping === 0 ? "Free" : money(t.shipping)}</span></div>
               </div>
-              <div className="flex justify-between border-t border-line pt-4 text-lg font-semibold"><span>Total</span><span>{pkr(t.total)}</span></div>
+              <div className="flex justify-between border-t border-line pt-4 text-lg font-semibold"><span>Total</span><span>{money(t.total)}</span></div>
               <Link href="/checkout" className="btn-dark w-full py-4"><Lock size={15} /> Secure checkout</Link>
               <p className="text-center text-[11px] text-muted">COD · Visa · Mastercard · JazzCash · Easypaisa · Bank transfer</p>
             </div>

@@ -2,6 +2,8 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { seedCoupons, seedCustomers, seedOrders, seedProducts, seedReviews, seedSettings } from "./data";
+import { SA_SEED } from "./data-sa";
+import { MARKETS, type Market } from "./market";
 import type { Address, CartItem, Coupon, Customer, Order, OrderStatus, PaymentMethod, Product, Review, StoreSettings } from "./types";
 
 interface Session { email: string; name: string }
@@ -51,14 +53,18 @@ interface State {
   resetDemo: () => void;
 }
 
-const seed = () => ({
-  products: seedProducts,
-  orders: seedOrders,
-  customers: seedCustomers,
-  reviews: seedReviews,
-  coupons: seedCoupons,
-  settings: seedSettings,
-});
+let activeMarket: Market = "pk";
+const seed = (m: Market = activeMarket) =>
+  m === "sa"
+    ? { ...SA_SEED }
+    : {
+        products: seedProducts,
+        orders: seedOrders,
+        customers: seedCustomers,
+        reviews: seedReviews,
+        coupons: seedCoupons,
+        settings: seedSettings,
+      };
 
 export function couponDiscount(c: Coupon | undefined, subtotal: number, shipping: number) {
   if (!c || !c.active || subtotal < c.minOrder) return { discount: 0, shipping };
@@ -215,7 +221,7 @@ export const useStore = create<State>()(
               ...o,
               status,
               paymentStatus: status === "delivered" && o.payment === "cod" ? "paid" : status === "returned" && o.paymentStatus === "paid" ? "refunded" : o.paymentStatus,
-              courier: o.courier ?? (status === "shipped" ? "TCS" : undefined),
+              courier: o.courier ?? (status === "shipped" ? MARKETS[activeMarket].couriers[0] : undefined),
               trackingNo: o.trackingNo ?? (status === "shipped" ? `TRK${Date.now().toString().slice(-8)}` : undefined),
               history: [...o.history, { status, at: now(), note }],
             };
@@ -241,6 +247,23 @@ export const useStore = create<State>()(
     },
   ),
 );
+
+/**
+ * Point the store at a market's own saved data (or its seed) and load it.
+ * Called once on the client before first use; each market persists under its own key.
+ */
+export async function loadMarket(m: Market) {
+  activeMarket = m;
+  if (m !== "pk") {
+    const key = MARKETS[m].storageKey;
+    // setState below persists immediately, so keep what this market saved last time and put it back before rehydrating
+    const saved = localStorage.getItem(key);
+    useStore.persist.setOptions({ name: key });
+    useStore.setState({ ...seed(m), cart: [], wishlist: [], recent: [], coupon: undefined, user: undefined, admin: undefined });
+    if (saved !== null) localStorage.setItem(key, saved);
+  }
+  await useStore.persist.rehydrate();
+}
 
 interface UI {
   cartOpen: boolean;

@@ -8,7 +8,13 @@ export type Category =
   | "jeans"
   | "unstitched"
   | "dresses"
-  | "co-ords";
+  | "co-ords"
+  // Saudi Arabia
+  | "thobes"
+  | "bisht"
+  | "shemagh"
+  | "abayas"
+  | "kaftans";
 
 export type Pattern = "solid" | "stripes" | "block" | "check" | "embroidered" | "floral";
 
@@ -22,7 +28,11 @@ export type Silhouette =
   | "jeans"
   | "dress"
   | "unstitched"
-  | "coord";
+  | "coord"
+  | "thobe" // ankle-length men's robe
+  | "abaya" // long open/closed over-garment
+  | "bisht" // ceremonial cloak with gold trim
+  | "headwear"; // shemagh / ghutra (no body try-on)
 
 export interface ColorOption {
   name: string;
@@ -53,6 +63,9 @@ export interface Product {
   reviewCount: number;
   isNew?: boolean;
   bestseller?: boolean;
+  /** Arabic name & description (KSA market) */
+  nameAr?: string;
+  descriptionAr?: string;
   /** optional photo URLs (admin can add). Falls back to generated garment art. */
   images?: string[];
   createdAt: string;
@@ -78,7 +91,19 @@ export interface Address {
   postalCode?: string;
 }
 
-export type PaymentMethod = "cod" | "card" | "jazzcash" | "easypaisa" | "bank";
+export type PaymentMethod =
+  | "cod"
+  | "card"
+  | "bank"
+  // Pakistan
+  | "jazzcash"
+  | "easypaisa"
+  // Saudi Arabia
+  | "mada"
+  | "applepay"
+  | "stcpay"
+  | "tabby"
+  | "tamara";
 export type OrderStatus =
   | "pending"
   | "confirmed"
@@ -164,6 +189,6 @@ export interface StoreSettings {
   standardShipping: number;
   expressShipping: number;
   codFee: number;
-  payments: Record<PaymentMethod, boolean>;
+  payments: Partial<Record<PaymentMethod, boolean>>;
   announcement: string;
 }

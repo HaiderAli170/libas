@@ -4,6 +4,7 @@ import { X, ScanFace } from "lucide-react";
 import Link from "next/link";
 import { useStore, useUI } from "@/lib/store";
 import { TryOnStudio } from "./TryOnStudio";
+import { canTryOn } from "@/lib/tryon/can-try-on";
 import { cn } from "@/lib/utils";
 
 /** Side panel that slides in from the right when a shopper taps "Try it on". */
@@ -18,7 +19,7 @@ export function TryOnPanel() {
     return () => window.removeEventListener("keydown", esc);
   }, [ui]);
   const open = !!product;
-  const picker = product ? products.filter((p) => p.gender === product.gender && p.active).slice(0, 14) : [];
+  const picker = product ? products.filter((p) => p.gender === product.gender && p.active && canTryOn(p)).slice(0, 14) : [];
   return (
     <div className={cn("fixed inset-0 z-[75]", open ? "visible" : "invisible")}>
       <div className={cn("absolute inset-0 bg-black/30 transition duration-500", open ? "opacity-100" : "opacity-0")} onClick={() => ui.set({ tryOn: undefined })} />
@@ -31,7 +32,8 @@ export function TryOnPanel() {
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-5">
-          {product && t && (
+          {product && !canTryOn(product) && <p className="rounded-2xl bg-cream p-6 text-center text-sm text-muted">This item is an accessory, so it can’t be tried on with the camera yet.</p>}
+          {product && t && canTryOn(product) && (
             <TryOnStudio
               key={open ? "open" : "closed"}
               product={product}

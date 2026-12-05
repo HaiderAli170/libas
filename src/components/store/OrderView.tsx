@@ -9,7 +9,7 @@ import { useStore } from "@/lib/store";
 import { PAYMENT_LABEL, STATUS_LABEL } from "@/lib/data";
 import { OrderTimeline } from "./OrderTimeline";
 import { GarmentImage } from "@/components/ui/GarmentImage";
-import { fmtDateTime, pkr } from "@/lib/utils";
+import { fmtDateTime, money } from "@/lib/utils";
 import type { Order } from "@/lib/types";
 
 export function OrderView() {
@@ -68,16 +68,16 @@ export function OrderDetail({ order, isNew }: { order: Order; isNew?: boolean })
                 <li key={i} className="flex items-center gap-4 py-3">
                   <div className="h-20 w-16 overflow-hidden rounded-xl bg-cream">{p && <GarmentImage product={p} color={l.color} />}</div>
                   <div className="flex-1 text-sm">{p ? <Link href={`/product/${p.slug}`} className="font-medium hover:underline">{l.name}</Link> : l.name}<p className="text-xs text-muted">{l.color} · {l.size} · Qty {l.qty}</p></div>
-                  <p className="text-sm">{pkr(l.price * l.qty)}</p>
+                  <p className="text-sm">{money(l.price * l.qty)}</p>
                 </li>
               );
             })}
           </ul>
           <div className="mt-4 space-y-1.5 border-t border-line pt-4 text-sm">
-            <div className="flex justify-between"><span>Subtotal</span><span>{pkr(order.subtotal)}</span></div>
-            {order.discount > 0 && <div className="flex justify-between text-ok"><span>Discount {order.coupon && `(${order.coupon})`}</span><span>-{pkr(order.discount)}</span></div>}
-            <div className="flex justify-between"><span>Delivery</span><span>{order.shipping ? pkr(order.shipping) : "Free"}</span></div>
-            <div className="flex justify-between pt-2 text-base font-semibold"><span>Total</span><span>{pkr(order.total)}</span></div>
+            <div className="flex justify-between"><span>Subtotal</span><span>{money(order.subtotal)}</span></div>
+            {order.discount > 0 && <div className="flex justify-between text-ok"><span>Discount {order.coupon && `(${order.coupon})`}</span><span>-{money(order.discount)}</span></div>}
+            <div className="flex justify-between"><span>Delivery</span><span>{order.shipping ? money(order.shipping) : "Free"}</span></div>
+            <div className="flex justify-between pt-2 text-base font-semibold"><span>Total</span><span>{money(order.total)}</span></div>
           </div>
         </div>
         <div className="space-y-6">

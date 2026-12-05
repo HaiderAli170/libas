@@ -110,3 +110,46 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- markets & Arabic (RTL) ---- */
+/* hide the page for a moment while a non-default market/language loads (see PREFS_BOOT_SCRIPT) */
+html.prefs-pending body {
+  opacity: 0;
+}
+body {
+  transition: opacity 0.25s ease;
+}
+html[lang="ar"] {
+  --font-sans: "Noto Kufi Arabic Variable", "Jost Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Amiri", "Bodoni Moda Variable", ui-serif, Georgia, serif;
+}
+/* letter-spacing breaks the joins between Arabic letters; uppercase has no meaning in Arabic */
+html[lang="ar"] body :not([translate="no"], [translate="no"] *) {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+html[lang="ar"] .font-display {
+  font-style: normal;
+  line-height: 1.25;
+}
+/* direction-aware icons */
+[dir="rtl"] .lucide-arrow-right,
+[dir="rtl"] .lucide-arrow-left,
+[dir="rtl"] .lucide-chevron-right,
+[dir="rtl"] .lucide-chevron-left,
+[dir="rtl"] .lucide-arrow-up-right {
+  transform: scaleX(-1);
+}
+/* numbers, codes and prices stay left-to-right inside Arabic text */
+[dir="rtl"] .ltr-nums {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+@keyframes marquee-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+[dir="rtl"] .animate-marquee {
+  animation-name: marquee-rtl;
+}
