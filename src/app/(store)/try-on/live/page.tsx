@@ -1,5 +1,5 @@
-import { LiveAiTryOn } from "@/components/tryon/LiveAiTryOn";
-export const metadata = { title: "Live AI Try-On", description: "See yourself wearing a thobe or abaya live on camera, redrawn by AI in real time." };
+import { LiveTryOn } from "@/components/tryon/LiveTryOn";
+export const metadata = { title: "Live Try-On", description: "See the real garment on you, live on your camera. Our own AI runs on your device: free and private." };
 export default function Page() {
-  return <LiveAiTryOn />;
+  return <LiveTryOn />;
 }

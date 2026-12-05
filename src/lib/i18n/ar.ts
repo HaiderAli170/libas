@@ -612,6 +612,16 @@ export const AR: Record<string, string> = {
   "Live AI try-on isn’t switched on yet. The store owner needs to add a Decart API key.": "التجربة المباشرة غير مفعّلة بعد. يحتاج صاحب المتجر إلى إضافة مفتاح Decart.",
   "You’ve used Live AI a few times this hour. Please try again a little later.": "استخدمت التجربة المباشرة عدة مرات هذه الساعة. حاول لاحقاً.",
   "Live AI couldn’t start. Please try again in a moment.": "تعذّر بدء التجربة المباشرة. حاول بعد لحظات.",
+  "Live Try-On": "التجربة المباشرة",
+  "Our own AI dresses you live, right on your phone. Nothing is uploaded.": "ذكاؤنا الاصطناعي يُلبسك القطعة مباشرة على هاتفك. لا يُرفع أي شيء.",
+  "Loading the AI model…": "جارٍ تحميل نموذج الذكاء الاصطناعي…",
+  "Our live try-on model is still training. It will switch on here automatically once it’s installed.": "نموذج التجربة المباشرة ما زال قيد التدريب. سيعمل هنا تلقائياً فور تثبيته.",
+  "Couldn’t start the live try-on on this device.": "تعذّر تشغيل التجربة المباشرة على هذا الجهاز.",
+  "Camera permission was blocked. Allow camera access in your browser’s address bar.": "تم حظر إذن الكاميرا. اسمح بالوصول إلى الكاميرا من شريط عنوان المتصفح.",
+  "Hold to compare": "اضغط مطولاً للمقارنة",
+  "Beta · LIBAAS AI": "تجريبي · ذكاء لباس",
+  "Real-time try-on by our own AI model. It runs on your device: free, instant and private. Pick a product and move: it follows you live.": "تجربة لحظية بنموذج الذكاء الاصطناعي الخاص بنا. يعمل على جهازك: مجاني وفوري وخاص. اختر منتجاً وتحرّك: يتبعك مباشرة.",
+  "3D try-on with size advice": "تجربة ثلاثية الأبعاد مع نصيحة المقاس",
   "AI photo try-on (HD)": "التجربة بالذكاء الاصطناعي (HD)",
   "AI Photo Try-On": "التجربة بالصور بالذكاء الاصطناعي",
   "AI · HD": "ذكاء اصطناعي · HD",
@@ -649,6 +659,7 @@ export const AR: Record<string, string> = {
 
 /** Patterned strings: [regex, replacement]. Captures may be translated recursively with {t:N}. */
 export const AR_RULES: [RegExp, string][] = [
+  [/^Live · (\d+) fps · (GPU|CPU)$/, "مباشر · $1 إطار/ث · $2"],
   [/^Live · (\d+)s left$/, "مباشر · متبقٍ $1 ث"],
   [/^From (.+)$/, "ابتداءً من $1"],
   [/^Size (.+) is a perfect fit for you$/, "المقاس $1 مثالي لك"],
