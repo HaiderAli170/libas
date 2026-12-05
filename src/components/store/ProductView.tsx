@@ -98,9 +98,9 @@ function ProductDetail({ product }: { product: Product }) {
       </nav>
       <div className="grid gap-10 lg:grid-cols-12">
         {/* Gallery */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <div className="flex flex-col-reverse gap-3 md:flex-row">
-            <div className="flex gap-3 md:flex-col">
+            <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-col md:overflow-visible md:pb-0 [&>*]:shrink-0">
               {(["front", "flat", "detail"] as const).map((v) => (
                 <button key={v} onClick={() => setView(v)} className={cn("aspect-[3/4] w-20 overflow-hidden rounded-xl border-2 bg-cream", view === v ? "border-ink" : "border-transparent")} aria-label={`View ${v}`}>
                   <GarmentImage product={product} color={color} view={v} />
@@ -130,7 +130,7 @@ function ProductDetail({ product }: { product: Product }) {
         </div>
 
         {/* Info */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <div className="lg:sticky lg:top-28">
             <p className="pd-in eyebrow mb-2">{CATEGORY_META[product.category].label} · {product.fabric}</p>
             <h1 className="pd-in font-display text-3xl leading-tight md:text-[42px]">{product.name}</h1>

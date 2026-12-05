@@ -21,9 +21,9 @@ export function TryOnPanel() {
   const open = !!product;
   const picker = product ? products.filter((p) => p.gender === product.gender && p.active && canTryOn(p)).slice(0, 14) : [];
   return (
-    <div className={cn("fixed inset-0 z-[75]", open ? "visible" : "invisible")}>
+    <div className={cn("fixed inset-0 z-[75] overflow-hidden", open ? "visible" : "invisible")}>
       <div className={cn("absolute inset-0 bg-black/30 transition duration-500", open ? "opacity-100" : "opacity-0")} onClick={() => ui.set({ tryOn: undefined })} />
-      <aside role="dialog" aria-label="Virtual try-on" className={cn("absolute inset-y-0 right-0 flex w-full max-w-[520px] flex-col bg-white shadow-2xl transition-transform duration-700 ease-out-expo", open ? "translate-x-0" : "translate-x-full")}>
+      <aside role="dialog" aria-label="Virtual try-on" className={cn("absolute inset-y-0 end-0 flex w-full max-w-[520px] flex-col bg-white shadow-2xl transition-transform duration-700 ease-out-expo", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")}>
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <p className="flex items-center gap-2 font-display text-xl"><ScanFace size={20} /> Virtual Try-On</p>
           <div className="flex items-center gap-2">

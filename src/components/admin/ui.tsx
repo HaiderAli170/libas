@@ -37,7 +37,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
 }
 export function Drawer({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className={cn("fixed inset-0 z-[60]", open ? "visible" : "invisible")}>
+    <div className={cn("fixed inset-0 z-[60] overflow-hidden", open ? "visible" : "invisible")}>
       <div className={cn("absolute inset-0 bg-black/30 transition", open ? "opacity-100" : "opacity-0")} onClick={onClose} />
       <aside className={cn("absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl transition-transform duration-500 ease-out-expo", wide ? "max-w-3xl" : "max-w-xl", open ? "translate-x-0" : "translate-x-full")}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4"><h2 className="text-lg font-semibold">{title}</h2><button onClick={onClose} aria-label="Close"><X size={18} /></button></div>

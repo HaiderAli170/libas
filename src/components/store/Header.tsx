@@ -60,25 +60,25 @@ export function Header() {
       <header ref={ref} onMouseLeave={() => setMega(null)} className={cn("sticky top-0 z-50 border-b bg-white/90 backdrop-blur-xl transition-all duration-500", hidden && mega === null ? "-translate-y-full" : "translate-y-0", scrolled ? "border-line" : "border-transparent")}>
         <div className="container-x flex h-16 items-center justify-between gap-4 md:h-20">
           <div className="flex items-center gap-8">
-            <button className="nav-item md:hidden" aria-label="Open menu" onClick={() => ui.set({ menuOpen: true })}>
+            <button className="nav-item lg:hidden" aria-label="Open menu" onClick={() => ui.set({ menuOpen: true })}>
               <Menu size={22} />
             </button>
             <Link href="/" className="nav-item font-display text-2xl font-semibold tracking-[0.18em] md:text-[28px]">LIBAAS</Link>
-            <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+            <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
               {MENU.map((m, i) => (
-                <Link key={m.label} href={m.href} onMouseEnter={() => setMega(m.cats ? i : null)} className={cn("nav-item relative rounded-full px-3.5 py-2 text-[13px] font-medium tracking-wide transition hover:bg-cream", m.label === "Sale" && "text-sale")}>
+                <Link key={m.label} href={m.href} onMouseEnter={() => setMega(m.cats ? i : null)} className={cn("nav-item relative rounded-full px-2.5 py-2 text-[13px] font-medium tracking-wide whitespace-nowrap transition hover:bg-cream xl:px-3.5", m.label === "Sale" && "text-sale")}>
                   {m.label}
                 </Link>
               ))}
-              <Link href="/try-on" className="nav-item ms-1 inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[13px] font-medium hover:border-ink">
+              <Link href="/try-on" className="nav-item ms-1 inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[13px] font-medium whitespace-nowrap hover:border-ink">
                 <ScanFace size={14} /> Try-On
               </Link>
             </nav>
           </div>
           <div className="flex items-center gap-1">
-            <MarketSwitch className="max-md:hidden" />
-            <button onClick={() => ui.set({ searchOpen: true })} className="nav-item flex items-center gap-2 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-cream md:border md:border-line md:pe-10" aria-label="Search">
-              <Search size={18} className="text-ink" /> <span className="hidden lg:inline">{market().searchHint}</span>
+            <MarketSwitch className="max-lg:hidden" />
+            <button onClick={() => ui.set({ searchOpen: true })} className="nav-item flex items-center gap-2 rounded-full px-3 py-2 text-sm whitespace-nowrap text-muted transition hover:bg-cream xl:border xl:border-line xl:pe-10" aria-label="Search">
+              <Search size={18} className="text-ink" /> <span className="hidden xl:inline">{market().searchHint}</span>
             </button>
             <Link href={user ? "/account" : "/account/login"} className="nav-item grid size-10 place-items-center rounded-full hover:bg-cream" aria-label="Account">
               <User size={19} />
@@ -164,9 +164,9 @@ function MobileMenu() {
   const ui = useUI();
   const MENU = market().menu;
   return (
-    <div className={cn("fixed inset-0 z-[60] md:hidden", ui.menuOpen ? "visible" : "invisible")}>
+    <div className={cn("fixed inset-0 z-[60] overflow-hidden lg:hidden", ui.menuOpen ? "visible" : "invisible")}>
       <div className={cn("absolute inset-0 bg-black/40 transition", ui.menuOpen ? "opacity-100" : "opacity-0")} onClick={() => ui.set({ menuOpen: false })} />
-      <nav className={cn("absolute inset-y-0 left-0 w-[85%] max-w-sm overflow-y-auto bg-white p-6 transition-transform duration-500 ease-out-expo", ui.menuOpen ? "translate-x-0" : "-translate-x-full")}>
+      <nav className={cn("absolute inset-y-0 start-0 w-[85%] max-w-sm overflow-y-auto bg-white p-6 transition-transform duration-500 ease-out-expo", ui.menuOpen ? "translate-x-0" : "-translate-x-full rtl:translate-x-full")}>
         <div className="mb-8 flex items-center justify-between">
           <span className="font-display text-2xl tracking-[0.18em]">LIBAAS</span>
           <button aria-label="Close menu" onClick={() => ui.set({ menuOpen: false })}><X /></button>

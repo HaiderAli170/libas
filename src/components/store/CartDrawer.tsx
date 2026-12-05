@@ -19,9 +19,9 @@ export function CartDrawer() {
   }, [open, ui]);
   const pct = Math.min(100, (t.subtotal / s.settings.freeShippingThreshold) * 100);
   return (
-    <div className={cn("fixed inset-0 z-[70]", open ? "visible" : "invisible")} aria-hidden={!open}>
+    <div className={cn("fixed inset-0 z-[70] overflow-hidden", open ? "visible" : "invisible")} aria-hidden={!open}>
       <div className={cn("absolute inset-0 bg-black/40 backdrop-blur-sm transition duration-500", open ? "opacity-100" : "opacity-0")} onClick={() => ui.set({ cartOpen: false })} />
-      <aside role="dialog" aria-label="Shopping bag" className={cn("absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl transition-transform duration-700 ease-out-expo", open ? "translate-x-0" : "translate-x-full")}>
+      <aside role="dialog" aria-label="Shopping bag" className={cn("absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl transition-transform duration-700 ease-out-expo", open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")}>
         <div className="flex items-center justify-between border-b border-line px-6 py-5">
           <h2 className="font-display text-2xl">Your bag <span className="font-sans text-sm text-muted">({t.count})</span></h2>
           <button onClick={() => ui.set({ cartOpen: false })} aria-label="Close bag" className="grid size-9 place-items-center rounded-full hover:bg-cream"><X size={18} /></button>

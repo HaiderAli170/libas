@@ -31,8 +31,8 @@ export function Footer() {
           );
         })}
       </div>
-      <div className="container-x grid gap-12 py-16 lg:grid-cols-12">
-        <div className="lg:col-span-4">
+      <div className="container-x grid grid-cols-2 gap-x-6 gap-y-12 py-16 lg:grid-cols-12">
+        <div className="col-span-2 lg:col-span-4">
           <p className="font-display text-3xl tracking-[0.18em]">LIBAAS</p>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">{m.footer.blurb}</p>
           <form
@@ -44,7 +44,7 @@ export function Footer() {
               notify("Subscribed! Check your inbox for 10% off");
             }}
           >
-            <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email for 10% off your first order" className="flex-1 px-5 py-3 text-sm outline-none" aria-label="Email" />
+            <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email for 10% off your first order" className="min-w-0 flex-1 bg-transparent px-5 py-3 text-sm outline-none" aria-label="Email" />
             <button className="m-1 grid size-10 place-items-center rounded-full bg-ink text-white" aria-label="Subscribe"><ArrowRight size={16} /></button>
           </form>
         </div>

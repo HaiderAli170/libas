@@ -10,7 +10,7 @@ import type { Category, Gender, Product } from "@/lib/types";
 import { GarmentImage } from "@/components/ui/GarmentImage";
 import { Counter, Magnetic, MaskReveal, Marquee, Reveal, SplitReveal, Tilt } from "@/components/ui/Motion";
 import { ProductCard } from "./ProductCard";
-import { cn } from "@/lib/utils";
+import { cn, money } from "@/lib/utils";
 import { market } from "@/lib/market";
 import { canTryOn } from "@/lib/tryon/can-try-on";
 
@@ -249,22 +249,93 @@ function TryOnFeature({ products }: { products: Product[] }) {
   );
 }
 
+function BannerPic({ p }: { p: Product }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={p.images![0]} alt={p.name} className="size-full object-cover" />;
+}
+
 function Banner({ products }: { products: Product[] }) {
   const b = market().home.banner;
-  const p = products.find((p) => p.category === b.cat && p.gender === b.gender && p.pattern !== "solid") ?? products.find((p) => p.category === b.cat) ?? products[0];
+  const ref = useRef<HTMLElement>(null);
+  const pool = products.filter((p) => p.category === b.cat && p.gender === b.gender && p.images?.length);
+  // three different photos (demo galleries share pictures, so de-duplicate by first image)
+  const seen = new Set<string>();
+  const pics = (pool.length >= 3 ? pool : products.filter((p) => p.images?.length)).filter((p) => !seen.has(p.images![0]) && seen.add(p.images![0])).slice(0, 3);
+  const perks = b.cat === "abayas" ? ["Hand embroidery", "Premium crepe & nida", "Free hemming", "Delivered across the Kingdom"] : ["Hand-finished", "Premium fabrics", "Tailoring service", "Cash on Delivery"];
+
+  useGSAP(() => {
+    const q = gsap.utils.selector(ref);
+    const st = { trigger: ref.current, start: "top 80%", end: "bottom top", scrub: true };
+    gsap.fromTo(q(".bn-main"), { yPercent: 8, scale: 1.08 }, { yPercent: -6, scale: 1, ease: "none", scrollTrigger: st });
+    gsap.fromTo(q(".bn-a"), { yPercent: 30 }, { yPercent: -25, ease: "none", scrollTrigger: st });
+    gsap.fromTo(q(".bn-b"), { yPercent: 55 }, { yPercent: -35, ease: "none", scrollTrigger: st });
+    const tl = gsap.timeline({ scrollTrigger: { trigger: ref.current, start: "top 65%" } });
+    tl.from(q(".bn-line"), { scaleX: 0, duration: 1.1, ease: "expo.out" })
+      .from(q(".bn-in"), { y: 40, opacity: 0, duration: 1, stagger: 0.12, ease: "expo.out" }, "-=0.8")
+      .from(q(".bn-chip"), { y: 20, opacity: 0, scale: 0.9, duration: 0.8, ease: "back.out(1.6)" }, "-=0.5");
+  }, { scope: ref });
+
   return (
-    <section className="container-x py-24">
-      <MaskReveal className="relative h-[70vh] min-h-[460px] rounded-3xl">
-        <div className="absolute inset-0 bg-[#e9e2d6]">
-          <div className="absolute inset-y-0 right-0 w-full md:w-3/5"><GarmentImage product={p} color={p.colors[1]?.name} view="flat" className="object-cover" /></div>
+    <section ref={ref} className="container-x py-24">
+      <div className="relative overflow-hidden rounded-[2rem] bg-[#0e0d0b] text-white">
+        {/* soft gold glow */}
+        <div className="pointer-events-none absolute -top-40 start-1/3 size-[520px] rounded-full bg-[#c9a24a]/20 blur-[120px]" />
+        <div className="relative grid min-h-[640px] items-center gap-10 p-8 md:p-14 lg:grid-cols-2">
+          <div className="relative z-10 max-w-lg">
+            <div className="bn-line mb-6 h-px w-24 origin-[0%_50%] bg-[#c9a24a] rtl:origin-[100%_50%]" />
+            <p className="bn-in mb-5 text-xs font-medium tracking-[0.3em] text-[#d8b765] uppercase">{b.eyebrow}</p>
+            <h3 className="bn-in font-display text-5xl leading-[1.05] md:text-7xl">{b.title}</h3>
+            <p className="bn-in mt-6 max-w-md leading-relaxed text-white/65">{b.body}</p>
+            <div className="bn-in mt-9 flex flex-wrap items-center gap-3">
+              <Magnetic>
+                <Link href={`/shop?category=${b.cat}&gender=${b.gender}`} className="group inline-flex items-center gap-3 rounded-full bg-[#c9a24a] px-7 py-4 text-sm font-semibold text-black transition hover:bg-[#d8b765]">
+                  {b.cta}
+                  <ArrowRight size={16} className="transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+                </Link>
+              </Magnetic>
+              <Link href="/try-on" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-4 text-sm transition hover:border-white">
+                <ScanFace size={16} /> Try it on live
+              </Link>
+            </div>
+          </div>
+
+          {/* layered collage */}
+          <div className="relative h-[520px] md:h-[600px]">
+            {pics[0] && (
+              <Link href={`/product/${pics[0].slug}`} className="bn-main absolute inset-y-0 end-0 w-[68%] overflow-hidden rounded-[1.5rem] shadow-2xl">
+                <BannerPic p={pics[0]} />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+              </Link>
+            )}
+            {pics[1] && (
+              <Link href={`/product/${pics[1].slug}`} className="bn-a absolute top-6 start-0 hidden w-[40%] overflow-hidden rounded-2xl border-4 border-[#0e0d0b] shadow-2xl sm:block">
+                <div className="aspect-[3/4]"><BannerPic p={pics[1]} /></div>
+              </Link>
+            )}
+            {pics[2] && (
+              <Link href={`/product/${pics[2].slug}`} className="bn-b absolute bottom-4 start-[12%] hidden w-[34%] overflow-hidden rounded-2xl border-4 border-[#0e0d0b] shadow-2xl sm:block">
+                <div className="aspect-[3/4]"><BannerPic p={pics[2]} /></div>
+              </Link>
+            )}
+            {pics[0] && (
+              <div className="bn-chip absolute end-4 bottom-5 rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-md">
+                <p className="text-sm font-medium">{pics[0].name}</p>
+                <p className="mt-0.5 text-xs text-white/70">{money(pics[0].price)}</p>
+              </div>
+            )}
+          </div>
         </div>
-      </MaskReveal>
-      <div className="relative -mt-[70vh] flex h-[70vh] min-h-[460px] items-center px-8 md:px-16">
-        <div className="max-w-md rounded-3xl bg-white/85 p-8 backdrop-blur md:p-10">
-          <p className="eyebrow mb-4">{b.eyebrow}</p>
-          <h3 className="font-display text-4xl leading-tight md:text-5xl">{b.title}</h3>
-          <p className="mt-4 text-sm text-muted">{b.body}</p>
-          <Link href={`/shop?category=${b.cat}&gender=${b.gender}`} className="btn-dark mt-7">{b.cta} <ArrowRight size={15} /></Link>
+
+        {/* gold ticker */}
+        <div className="border-t border-white/10 py-4">
+          <Marquee speed={40} className="text-sm text-[#d8b765]/90">
+            {perks.map((t) => (
+              <span key={t} className="flex items-center gap-6 px-6">
+                {t}
+                <Sparkles size={12} />
+              </span>
+            ))}
+          </Marquee>
         </div>
       </div>
     </section>

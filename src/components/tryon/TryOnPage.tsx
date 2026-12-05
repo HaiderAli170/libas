@@ -1,4 +1,5 @@
 "use client";
+import { ArrowRight } from "lucide-react";
 import { market } from "@/lib/market";
 import { useState } from "react";
 import Link from "next/link";
@@ -26,6 +27,11 @@ export function TryOnPage() {
         <p className="eyebrow mb-3">Virtual Fitting Room</p>
         <SplitReveal as="h1" scroll={false} text={"Try before\nyou buy."} className="font-display text-5xl leading-none md:text-7xl" />
         <p className="mt-4 text-muted">Turn on your camera or upload a full-length photo. We track your shoulders and hips and drape the garment on you live, entirely on your device.</p>
+        <Link href="/try-on/3d" className="group mt-5 inline-flex items-center gap-3 rounded-full bg-ink py-2 ps-2 pe-5 text-sm text-white">
+          <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-ink">New</span>
+          Try it in 3D with size advice
+          <ArrowRight size={15} className="transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+        </Link>
       </div>
       <div className="grid gap-10 lg:grid-cols-12">
         <div className="lg:col-span-5">
