@@ -39,6 +39,8 @@ export interface MarketConfig {
   searchHint: string;
   /** Popular searches shown in the search overlay. */
   trending: string[];
+  /** Product slugs the try-on studio opens with: ones whose photos make the cleanest cut-out. */
+  tryOnDemo?: Partial<Record<Gender, string>>;
   vatNote?: string;
   home: {
     eyebrow: string;
@@ -158,6 +160,7 @@ const SA: MarketConfig = {
   feature: { label: "Abayas", href: "/shop?category=abayas" },
   searchHint: "Search abaya, thobe, shemagh…",
   trending: ["black abaya", "white thobe", "bisht", "shemagh", "kaftan", "eid"],
+  tryOnDemo: { women: "gold-trim-evening-abaya", men: "sky-blue-summer-thobe" },
   vatNote: "Prices include 15% VAT",
   home: {
     eyebrow: "Ramadan & Eid 2027",

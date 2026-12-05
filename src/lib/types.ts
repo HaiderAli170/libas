@@ -68,6 +68,8 @@ export interface Product {
   descriptionAr?: string;
   /** optional photo URLs (admin can add). Falls back to generated garment art. */
   images?: string[];
+  /** Which of `images` the virtual try-on cuts the garment from (default: the best-scoring one; null: use the drawn garment). */
+  tryOnImage?: number | null;
   createdAt: string;
   active: boolean;
   sku: string;

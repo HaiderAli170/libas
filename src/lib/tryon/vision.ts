@@ -70,7 +70,7 @@ export const imagePose = once(async (): Promise<PoseLandmarker> => {
     vision.PoseLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: "/models/pose_landmarker_full.task", delegate },
       runningMode: "IMAGE",
-      numPoses: 1,
+      numPoses: 2, // a second person in a product photo makes it a poor try-on source
       minPoseDetectionConfidence: 0.4,
     }),
   );

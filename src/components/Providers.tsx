@@ -6,6 +6,7 @@ import { useGSAP } from "@gsap/react";
 import { loadMarket, useStore, useUI } from "@/lib/store";
 import { loadPrefs } from "@/lib/market";
 import { startTranslator, trTitle, watchTitle } from "@/lib/i18n/translate";
+import { NAMES_AR } from "@/lib/data-sa";
 import { Check } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -23,7 +24,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       if (prefs.market !== "pk") setEpoch(1);
       requestAnimationFrame(() => {
         if (prefs.lang === "ar") {
-          const extra: Record<string, string> = {};
+          const extra: Record<string, string> = { ...NAMES_AR };
           useStore.getState().products.forEach((p) => {
             if (p.nameAr) extra[p.name] = p.nameAr;
             if (p.descriptionAr) extra[p.description] = p.descriptionAr;

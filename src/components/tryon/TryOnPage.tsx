@@ -1,4 +1,5 @@
 "use client";
+import { market } from "@/lib/market";
 import { useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
@@ -14,7 +15,8 @@ export function TryOnPage() {
   const [gender, setGender] = useState<Gender>("women");
   const list = products.filter((p) => p.gender === gender);
   const [pid, setPid] = useState<string>();
-  const product = products.find((p) => p.id === pid) ?? list[0];
+  const demo = market().tryOnDemo?.[gender];
+  const product = products.find((p) => p.id === pid) ?? list.find((p) => p.slug === demo) ?? list[0];
   const [color, setColor] = useState<string>();
   const c = product?.colors.find((x) => x.name === color)?.name ?? product?.colors[0].name;
   if (!product || !c) return null;

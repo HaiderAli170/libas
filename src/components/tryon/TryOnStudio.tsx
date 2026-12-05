@@ -321,7 +321,7 @@ export function TryOnStudio({ product, color, onColor, onProduct, picker }: { pr
               <>
                 <div>
                   <p className="font-display text-2xl">See it on you</p>
-                  <p className="mx-auto mt-2 max-w-xs text-sm text-white/70">Stand 1.5–2 m from your camera so your shoulders and hips are in view. The {product.name.toLowerCase()} will move with you in real time.</p>
+                  <p className="mx-auto mt-2 max-w-xs text-sm text-white/70">{`Stand 1.5–2 m from your camera so your shoulders and hips are in view. The ${product.name} will move with you in real time.`}</p>
                 </div>
                 {error && <p className="max-w-xs rounded-xl bg-red-500/15 px-4 py-2 text-xs text-red-200">{error}</p>}
                 <div className="flex flex-wrap justify-center gap-2">

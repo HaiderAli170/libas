@@ -143,7 +143,7 @@ export function ShopView() {
       </nav>
       <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h1 className="font-display text-4xl md:text-6xl">{gender && !q ? <span className="capitalize">{gender}&apos;s </span> : null}{title}</h1>
+          <h1 className="font-display text-4xl md:text-6xl">{gender && !q ? `${gender[0].toUpperCase()}${gender.slice(1)}’s ${title}` : title}</h1>
           <p className="mt-2 text-sm text-muted">{`${filtered.length} products`}{cats.length === 1 && ` · ${CATEGORY_META[cats[0]].blurb}`}</p>
         </div>
         <div className="flex items-center gap-2">

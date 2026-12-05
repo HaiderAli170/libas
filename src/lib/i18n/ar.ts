@@ -563,10 +563,16 @@ export const AR: Record<string, string> = {
   "Tabby": "تابي",
   "Tamara": "تمارا",
   "LIBAAS — Saudi Fashion Online | Abayas, Thobes, Bishts & More": "لباس — أزياء سعودية أونلاين | عبايات، ثياب، بشوت والمزيد",
+  "Women’s All Products": "كل منتجات النساء",
+  "Men’s All Products": "كل منتجات الرجال",
+  "LIBAAS": "لباس",
 };
 
 /** Patterned strings: [regex, replacement]. Captures may be translated recursively with {t:N}. */
 export const AR_RULES: [RegExp, string][] = [
+  [/^Women’s (.+)$/, "{t:1} – نساء"],
+  [/^Men’s (.+)$/, "{t:1} – رجال"],
+  [/^Stand 1\.5–2 m from your camera so your shoulders and hips are in view\. The (.+) will move with you in real time\.$/, "قف على بُعد 1.5–2 متر من الكاميرا بحيث يظهر كتفاك ووركاك. ستتحرك القطعة معك مباشرة: {t:1}."],
   [/^Show (\d+) products$/, "عرض $1 منتج"],
   [/^Inclusive of all taxes\. SKU (.+)$/, "شامل جميع الضرائب. رمز المنتج $1"],
   [/^Based on (\d+) reviews?$/, "بناءً على $1 تقييم"],

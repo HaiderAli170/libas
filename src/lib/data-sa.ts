@@ -82,7 +82,7 @@ const rows: SaSeed[] = [
   ["White Ghutra", "men", "shemagh", "solid", "Cotton Voile", 89, [P.white], {}, "غترة بيضاء", ph("shemaghBack", "shemaghPortrait", "thobeShemagh")],
   ["Winter Shemagh with Agal", "men", "shemagh", "check", "Cotton Wool", 169, [P.red], { compareAt: 199 }, "شماغ شتوي مع عقال", ph("shemaghPortrait", "thobeShemagh", "shemaghBack")],
   // Women: abayas
-  ["Classic Open Black Abaya", "women", "abayas", "solid", "Crepe", 249, [P.black], { bestseller: true }, "عباية سوداء مفتوحة كلاسيكية", ph("abayaStairs", "abayaFloralCuff", "abayaPearl")],
+  ["Classic Open Black Abaya", "women", "abayas", "solid", "Crepe", 249, [P.black], { bestseller: true, tryOnImage: null }, "عباية سوداء مفتوحة كلاسيكية", ph("abayaStairs", "abayaFloralCuff", "abayaPearl")],
   ["Silver Embroidered Abaya", "women", "abayas", "embroidered", "Nida", 459, [P.blackSilver, P.black], { isNew: true }, "عباية مطرزة بالفضي", ph("abayaSilver", "abayaFloralCuff", "abayaPearl")],
   ["Gold Trim Evening Abaya", "women", "abayas", "embroidered", "Premium Crepe", 529, [P.black, P.navy], { compareAt: 649 }, "عباية سهرة بحواف ذهبية", ph("abayaGold", "abayaPearl", "abayaFloralCuff")],
   ["Beige Belted Abaya", "women", "abayas", "solid", "Linen Crepe", 329, [P.beige, P.stone, P.black], { isNew: true }, "عباية بيج بحزام", ph("abayaBeigeBelt", "abayaBeigeEmb", "abayaStone")],
@@ -147,6 +147,9 @@ const products: Product[] = buildProducts(
 const NAMES = ["Noura Al-Qahtani", "Abdullah Al-Harbi", "Sara Al-Ghamdi", "Faisal Al-Otaibi", "Reem Al-Shehri", "Mohammed Al-Zahrani", "Lama Al-Dosari", "Khalid Al-Mutairi", "Hessa Al-Anazi", "Omar Al-Shammari", "Joud Al-Subaie", "Turki Al-Malki", "Amal Al-Juhani", "Saud Al-Rashidi", "Dana Al-Saud", "Yousef Al-Amri"];
 const CITY_REGION: Record<string, string> = { Riyadh: "Riyadh", Jeddah: "Makkah", Makkah: "Makkah", Madinah: "Madinah", Dammam: "Eastern Province", Khobar: "Eastern Province", Taif: "Makkah", Abha: "Asir", Tabuk: "Tabuk", Buraydah: "Qassim" };
 const CITIES = Object.keys(CITY_REGION);
+
+/** Arabic spellings of the sample names, used by the Arabic storefront. */
+export const NAMES_AR: Record<string, string> = Object.fromEntries(NAMES.map((n, i) => [n, ["نورة القحطاني", "عبدالله الحربي", "سارة الغامدي", "فيصل العتيبي", "ريم الشهري", "محمد الزهراني", "لمى الدوسري", "خالد المطيري", "حصة العنزي", "عمر الشمري", "جود السبيعي", "تركي المالكي", "أمل الجهني", "سعود الرشيدي", "دانة السعود", "يوسف العمري"][i]]));
 
 const customers: Customer[] = NAMES.map((name, i) => {
   const [first, ...rest] = name.split(" ");

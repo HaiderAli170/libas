@@ -176,6 +176,8 @@ export function buildProducts(rows: Seed[], photos: string[][], o: BuildOpts): P
     active: true,
     sku: `${o.skuPrefix}-${gender === "men" ? "M" : "W"}-${String(i + 1).padStart(4, "0")}`,
     images: photos[i],
+    // demo galleries borrow photos from other products, so only the first one is this exact garment
+    tryOnImage: 0,
     ...extra,
   } as Product;
   });

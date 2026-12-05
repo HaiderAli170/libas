@@ -38,18 +38,80 @@ const LEG_MODE: Record<Silhouette, LegMode> = {
 const cache = new Map<string, Promise<GarmentAsset>>();
 
 export function prepareGarment(product: Product, colorName: string): Promise<GarmentAsset> {
-  const photo = product.images?.[0];
   const ci = Math.max(0, product.colors.findIndex((c) => c.name === colorName));
-  const key = `${product.id}|${ci}|${photo ?? ""}|${product.silhouette}`;
+  const key = `${product.id}|${ci}|${(product.images ?? []).join(",")}|${product.tryOnImage ?? ""}|${product.silhouette}`;
   let p = cache.get(key);
   if (!p) {
-    p = (photo ? fromPhoto(product, photo, ci).catch((e) => (console.info("[try-on] photo cut-out unavailable, using drawn garment:", e?.message ?? e), null)) : Promise.resolve(null)).then(
-      (a) => a ?? fromArt(product, ci),
-    );
+    p = pickPhoto(product)
+      .then((pick) => (pick ? fromPhoto(product, pick, ci) : null))
+      .catch((e) => (console.info("[try-on] photo cut-out unavailable, using drawn garment:", e?.message ?? e), null))
+      .then((a) => a ?? fromArt(product, ci));
     p.catch(() => cache.delete(key));
     cache.set(key, p);
   }
   return p;
+}
+
+interface Pick { img: HTMLImageElement; lm: LM[]; score: number }
+
+/** Silhouettes that reach the ankle: their photo must show the whole body. */
+const LONG: Silhouette[] = ["thobe", "abaya", "bisht", "dress"];
+/** Below this, a cut-out tends to tear or float, so the drawn garment looks better. */
+const MIN_SCORE = 0.5;
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/**
+ * How good a product photo is as a try-on source, 0–1. The cut-out works best when the model
+ * faces the camera, stands straight, keeps the arms down by the body, is fully in frame and alone.
+ */
+export function scorePhoto(lm: LM[], W: number, H: number, sil: Silhouette, people = 1): number {
+  const [ls, rs, lh, rh] = [lm[11], lm[12], lm[23], lm[24]];
+  if (ls.v < 0.6 || rs.v < 0.6 || lh.v < 0.4 || rh.v < 0.4) return 0;
+  const shW = Math.hypot(rs.x - ls.x, rs.y - ls.y);
+  const shY = (ls.y + rs.y) / 2, hipY = (lh.y + rh.y) / 2;
+  const T = hipY - shY;
+  if (T <= 0) return 0;
+  const facing = clamp01((shW / T - 0.3) / 0.2);
+  const upright = 1 - clamp01((Math.abs((ls.x + rs.x) / 2 - (lh.x + rh.x) / 2) / T - 0.08) / 0.25);
+  const level = 1 - clamp01((Math.abs(ls.y - rs.y) / shW - 0.12) / 0.35);
+  // arms: wrists should hang inside the body column, not out to the side (holding a rail, bag, pose)
+  const x0 = Math.min(ls.x, rs.x) - shW * 0.45, x1 = Math.max(ls.x, rs.x) + shW * 0.45;
+  const arm = (w: LM) => (w.v < 0.3 ? 0.6 : (w.x >= x0 && w.x <= x1 ? 1 : 1 - clamp01(Math.min(Math.abs(w.x - x0), Math.abs(w.x - x1)) / (shW * 0.6))) * (w.y > shY + T * 0.35 ? 1 : 0.5));
+  const arms = (arm(lm[15]) + arm(lm[16])) / 2;
+  const size = clamp01((T / H - 0.06) / 0.06);
+  const ankles = Math.max(lm[27].v, lm[28].v) > 0.4 && Math.max(lm[27].y, lm[28].y) < H * 0.99;
+  const full = LONG.includes(sil) ? (ankles ? 1 : 0.8) : 1;
+  const alone = people > 1 ? 0.4 : 1;
+  // arms held out (on a rail, a bag, a pose) tear the sleeves in the cut-out, so they weigh the most
+  return facing * upright * level * (0.3 + 0.7 * arms * arms) * size * full * alone;
+}
+
+/** Pick the product photo that makes the cleanest cut-out (only the pinned one, if the product pins one). */
+async function pickPhoto(product: Product): Promise<Pick | null> {
+  const images = product.images ?? [];
+  if (product.tryOnImage === null) return null; // the shop chose the drawn garment for this product
+  const pinned = product.tryOnImage !== undefined && images[product.tryOnImage];
+  const candidates = pinned ? [pinned] : [...new Set(images)].slice(0, 4);
+  if (!candidates.length) return null;
+  const pose = await imagePose();
+  let best: Pick | null = null;
+  for (const src of candidates) {
+    const img = await loadImage(src).catch(() => null);
+    if (!img) continue;
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const res = pose.detect(img);
+    const lmN = res.landmarks?.[0];
+    if (!lmN) continue;
+    const lm: LM[] = lmN.map((p) => ({ x: p.x * W, y: p.y * H, v: p.visibility ?? 1 }));
+    const score = scorePhoto(lm, W, H, product.silhouette, res.landmarks.length);
+    console.info(`[try-on] ${product.name}: photo ${images.indexOf(src)} scores ${score.toFixed(2)}`);
+    if (!best || score > best.score) best = { img, lm, score };
+  }
+  if (!best || best.score < MIN_SCORE) {
+    console.info(`[try-on] ${product.name}: no photo is a clean try-on source, using drawn garment`);
+    return null;
+  }
+  return best;
 }
 
 function loadImage(src: string) {
@@ -73,13 +135,9 @@ const hexRgb = (hex: string) => {
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
-async function fromPhoto(product: Product, src: string, colorIndex: number): Promise<GarmentAsset | null> {
-  const [img, pose, seg] = await Promise.all([loadImage(src), imagePose(), imageSegmenter()]);
+async function fromPhoto(product: Product, { img, lm }: Pick, colorIndex: number): Promise<GarmentAsset | null> {
+  const seg = await imageSegmenter();
   const W = img.naturalWidth, H = img.naturalHeight;
-  const res = pose.detect(img);
-  const lmN = res.landmarks?.[0];
-  if (!lmN) throw new Error("no person in photo");
-  const lm: LM[] = lmN.map((p) => ({ x: p.x * W, y: p.y * H, v: p.visibility ?? 1 }));
   const [ls, rs, lh, rh] = [lm[11], lm[12], lm[23], lm[24]];
   if (ls.v < 0.6 || rs.v < 0.6) throw new Error("shoulders not visible");
   const shW = Math.hypot(rs.x - ls.x, rs.y - ls.y);
