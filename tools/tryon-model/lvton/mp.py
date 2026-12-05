@@ -37,7 +37,8 @@ class Vision:
         lm = None
         if r.pose_landmarks:
             lm = np.array([[p.x, p.y, p.visibility] for p in r.pose_landmarks[0]], np.float32)
-        seg = self.seg.segment(img).category_mask.numpy_view().astype(np.uint8)
+        seg = np.asarray(self.seg.segment(img).category_mask.numpy_view()).astype(np.uint8)
+        seg = seg.reshape(seg.shape[0], seg.shape[1])  # some versions return (h, w, 1)
         if seg.shape != rgb.shape[:2]:
             from PIL import Image
             seg = np.asarray(Image.fromarray(seg).resize((rgb.shape[1], rgb.shape[0]), Image.NEAREST))
