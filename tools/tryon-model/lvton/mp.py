@@ -11,19 +11,25 @@ MODELS = {
 }
 
 
+def ensure_models(cache="mp_models") -> dict:
+    """Download the MediaPipe models once; returns {"pose": path, "seg": path}."""
+    Path(cache).mkdir(exist_ok=True)
+    paths = {}
+    for k, url in MODELS.items():
+        p = Path(cache) / url.rsplit("/", 1)[1]
+        if not p.exists():
+            urllib.request.urlretrieve(url, p)
+        paths[k] = str(p)
+    return paths
+
+
 class Vision:
-    def __init__(self, cache="mp_models"):
+    def __init__(self, models="mp_models"):
         import mediapipe as mp
         from mediapipe.tasks import python as mpt
         from mediapipe.tasks.python import vision
 
-        Path(cache).mkdir(exist_ok=True)
-        paths = {}
-        for k, url in MODELS.items():
-            p = Path(cache) / url.rsplit("/", 1)[1]
-            if not p.exists():
-                urllib.request.urlretrieve(url, p)
-            paths[k] = str(p)
+        paths = models if isinstance(models, dict) else ensure_models(models)
         self.mp = mp
         self.pose = vision.PoseLandmarker.create_from_options(vision.PoseLandmarkerOptions(
             base_options=mpt.BaseOptions(model_asset_path=paths["pose"]), running_mode=vision.RunningMode.IMAGE, num_poses=1))

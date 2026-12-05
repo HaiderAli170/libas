@@ -23,21 +23,26 @@ def mirror_landmarks(lm: np.ndarray) -> np.ndarray:
 def pose_maps(lm: np.ndarray, h: int, w: int, sigma: float = 0.035) -> np.ndarray:
     """(POSE_CHANNELS, h, w) float32 in [0,1]: Gaussian heatmaps plus a skeleton line map.
     sigma is a fraction of the image height so maps look the same at every resolution."""
-    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
     s = sigma * h
     maps = np.zeros((POSE_CHANNELS, h, w), np.float32)
     if lm is None:
         return maps
+    ys, xs = np.arange(h, dtype=np.float32), np.arange(w, dtype=np.float32)
     px, py, vis = lm[:, 0] * w, lm[:, 1] * h, lm[:, 2]
-    for c, k in enumerate(KEYPOINTS):
+    for c, k in enumerate(KEYPOINTS):  # separable Gaussian: outer product of two 1-D curves
         if vis[k] > 0.5:
-            maps[c] = np.exp(-((xs - px[k]) ** 2 + (ys - py[k]) ** 2) / (2 * s * s))
-    sk = maps[-1]
+            maps[c] = np.outer(np.exp(-((ys - py[k]) ** 2) / (2 * s * s)), np.exp(-((xs - px[k]) ** 2) / (2 * s * s)))
+    # skeleton at half resolution, then upsampled (it is a soft map anyway)
+    h2, w2 = (h + 1) // 2, (w + 1) // 2
+    gy, gx = np.mgrid[0:h2, 0:w2].astype(np.float32)
+    gy, gx = gy * 2 + 0.5, gx * 2 + 0.5
+    sk = np.zeros((h2, w2), np.float32)
     for a, b in LIMBS:
         if vis[a] > 0.5 and vis[b] > 0.5:
             ax, ay, bx, by = px[a], py[a], px[b], py[b]
             dx, dy = bx - ax, by - ay
-            t = np.clip(((xs - ax) * dx + (ys - ay) * dy) / (dx * dx + dy * dy + 1e-6), 0, 1)
-            d2 = (xs - ax - t * dx) ** 2 + (ys - ay - t * dy) ** 2
+            t = np.clip(((gx - ax) * dx + (gy - ay) * dy) / (dx * dx + dy * dy + 1e-6), 0, 1)
+            d2 = (gx - ax - t * dx) ** 2 + (gy - ay - t * dy) ** 2
             np.maximum(sk, np.exp(-d2 / (2 * (0.5 * s) ** 2)), out=sk)
+    maps[-1] = sk.repeat(2, 0).repeat(2, 1)[:h, :w]
     return maps

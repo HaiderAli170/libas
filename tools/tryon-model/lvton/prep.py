@@ -34,32 +34,35 @@ def cloth_mask_from_white(cloth: Image.Image, thresh: int = 235) -> np.ndarray:
     return out
 
 
-def build_inputs(person: Image.Image, seg: np.ndarray, lm, cloth: Image.Image, cloth_mask: np.ndarray,
-                 size=(256, 192), kind: str = "top", flip: bool = False):
-    """Returns dict of float32 CHW arrays: person (agnostic+pose+body), cloth, cloth_mask, image, region."""
+def build_from_arrays(img: np.ndarray, seg: np.ndarray, lm, cl: np.ndarray, cm: np.ndarray, kind: str = "top", flip: bool = False):
+    """All inputs already at training size. img/cl: float (h, w, 3) in [-1,1]; seg uint8 (h, w); cm float (h, w)."""
     from .pose import mirror_landmarks
 
-    h, w = size
-    img = to_np(person, size)
-    seg = resize_labels(seg, size)
-    cl = to_np(cloth, size)
-    cm = (np.asarray(Image.fromarray(cloth_mask.astype(np.uint8)).resize((w, h), Image.NEAREST)) > 127).astype(np.float32)
+    h, w = seg.shape
     lm = None if lm is None else np.asarray(lm, np.float32)
     if flip:
-        img, seg, cl, cm = img[:, ::-1].copy(), seg[:, ::-1].copy(), cl[:, ::-1].copy(), cm[:, ::-1].copy()
+        img, seg, cl, cm = img[:, ::-1], seg[:, ::-1], cl[:, ::-1], cm[:, ::-1]
         if lm is not None:
             lm = mirror_landmarks(lm)
-    region = garment_region(seg, lm, kind)
-    ag = agnostic(img, region)
+    region = garment_region(np.ascontiguousarray(seg), lm, kind)
+    ag = agnostic(np.ascontiguousarray(img), region)
     body = (seg != BG).astype(np.float32)[None]
     pm = pose_maps(lm, h, w)
     cl = cl * cm[..., None]  # garment on black outside its mask
     person_in = np.concatenate([ag.transpose(2, 0, 1), pm, body], 0)
     return {
         "person": person_in.astype(np.float32),
-        "cloth": cl.transpose(2, 0, 1).astype(np.float32),
-        "cloth_mask": cm[None].astype(np.float32),
-        "image": img.transpose(2, 0, 1).astype(np.float32),
+        "cloth": np.ascontiguousarray(cl.transpose(2, 0, 1), np.float32),
+        "cloth_mask": np.ascontiguousarray(cm[None], np.float32),
+        "image": np.ascontiguousarray(img.transpose(2, 0, 1), np.float32),
         "region": region[None].astype(np.float32),
         "clothes": (seg == CLOTHES)[None].astype(np.float32),  # MediaPipe "clothes" pixels
     }
+
+
+def build_inputs(person: Image.Image, seg: np.ndarray, lm, cloth: Image.Image, cloth_mask: np.ndarray,
+                 size=(256, 192), kind: str = "top", flip: bool = False):
+    """Same as build_from_arrays, from full-size photos (used for live / offline inference)."""
+    h, w = size
+    cm = (np.asarray(Image.fromarray(cloth_mask.astype(np.uint8)).resize((w, h), Image.NEAREST)) > 127).astype(np.float32)
+    return build_from_arrays(to_np(person, size), resize_labels(seg, size), lm, to_np(cloth, size), cm, kind, flip)
