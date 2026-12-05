@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { market } from "@/lib/market";
 import { useState } from "react";
 import Link from "next/link";
@@ -31,6 +31,9 @@ export function TryOnPage() {
           <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-ink">New</span>
           Try it in 3D with size advice
           <ArrowRight size={15} className="transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+        </Link>
+        <Link href="/try-on/ai" className="group ms-2 mt-5 inline-flex items-center gap-2 rounded-full border border-line py-2 ps-4 pe-5 text-sm hover:border-ink">
+          <Sparkles size={15} /> AI photo try-on (HD)
         </Link>
       </div>
       <div className="grid gap-10 lg:grid-cols-12">

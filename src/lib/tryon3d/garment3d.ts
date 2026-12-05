@@ -60,12 +60,13 @@ function ring(pos: Float32Array, row: number, c: V, X: V, Y: V, a: number, b: nu
 }
 
 /** Texture coordinates for one ring: the ring seen from the front, mapped into the product photo. */
-function ringUV(uv: Float32Array, row: number, c: THREE.Vector2, side: THREE.Vector2, half: number, W: number, H: number) {
+function ringUV(uv: Float32Array, row: number, c: THREE.Vector2, side: THREE.Vector2, half: number, W: number, H: number, maxY = H) {
   for (let j = 0; j <= NS; j++) {
     const s = Math.sin(-Math.PI + (2 * Math.PI * j) / NS) * half;
     const o = (row * (NS + 1) + j) * 2;
     uv[o] = (c.x + side.x * s) / W;
-    uv[o + 1] = 1 - (c.y + side.y * s) / H;
+    // below where the photo's garment ends, keep sampling its last rows so the hem isn't cut off
+    uv[o + 1] = 1 - Math.min(c.y + side.y * s, maxY) / H;
   }
 }
 
@@ -73,7 +74,68 @@ const v2 = (p: { x: number; y: number }) => new THREE.Vector2(p.x, p.y);
 const flat = (p: THREE.Vector2) => new THREE.Vector3(p.x, p.y, 0);
 
 /** The real garment: the product-photo cut-out and the body landmarks of the model wearing it. */
-interface Photo { W: number; H: number; lm: { x: number; y: number; v: number }[] }
+interface Photo { W: number; H: number; lm: { x: number; y: number; v: number }[]; maxY: number }
+
+/**
+ * Make a product-photo cut-out solid enough to wrap a 3D body:
+ *  - fill holes inside the garment row by row (hands, bag straps, a stray background gap),
+ *  - find where the garment ends (photos are often cropped above the hem),
+ *  - cut a plain fabric swatch from the chest/side, used for the sleeves. The photo's own
+ *    sleeves follow the model's arm pose (folded, holding things) and look broken on yours.
+ */
+function solidify(src: HTMLCanvasElement, lm: { x: number; y: number; v: number }[]) {
+  const W = src.width, H = src.height;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(src, 0, 0);
+  const img = g.getImageData(0, 0, W, H);
+  const d = img.data;
+  const rowCount = new Int32Array(H);
+  for (let y = 0; y < H; y++) {
+    let first = -1, last = -1;
+    for (let x = 0; x < W; x++) {
+      if (d[(y * W + x) * 4 + 3] > 128) {
+        if (first < 0) first = x;
+        last = x;
+        rowCount[y]++;
+      }
+    }
+    if (first < 0 || last - first < 3) continue;
+    // interpolate across transparent runs between the garment's outer edges
+    let x = first;
+    while (x <= last) {
+      if (d[(y * W + x) * 4 + 3] > 128) {
+        x++;
+        continue;
+      }
+      const a = x - 1;
+      let b = x;
+      while (b <= last && d[(y * W + b) * 4 + 3] <= 128) b++;
+      const ia = (y * W + a) * 4, ib = (y * W + b) * 4;
+      for (let k = x; k < b; k++) {
+        const t = (k - a) / (b - a), o = (y * W + k) * 4;
+        for (let ch = 0; ch < 3; ch++) d[o + ch] = d[ia + ch] * (1 - t) + d[ib + ch] * t;
+        d[o + 3] = 255;
+      }
+      x = b;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const peak = Math.max(...rowCount);
+  let maxY = H - 1;
+  while (maxY > 0 && rowCount[maxY] < peak * 0.25) maxY--;
+
+  // sleeve fabric: between the side seam and the placket, chest to waist
+  const shW = Math.abs(lm[11].x - lm[12].x), shY = (lm[11].y + lm[12].y) / 2, T = (lm[23].y + lm[24].y) / 2 - shY;
+  const x0 = Math.min(lm[11].x, lm[12].x) + shW * 0.08;
+  const sw = document.createElement("canvas");
+  sw.width = 128;
+  sw.height = 256;
+  sw.getContext("2d")!.drawImage(c, x0, shY + T * 0.3, Math.max(4, shW * 0.22), Math.max(4, T * 0.35), 0, 0, 128, 256);
+  return { body: c, swatch: sw, maxY };
+}
 
 /** Point at fraction t along a polyline, plus its direction. */
 function along(pts: V[], t: number): [V, V] {
@@ -212,17 +274,29 @@ export class Garment3D {
    */
   setGarment(canvas: HTMLCanvasElement, lm: { x: number; y: number; v: number }[], style: Style3D) {
     this.look = { ...this.look, style };
-    this.photo = { W: canvas.width, H: canvas.height, lm };
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    [this.body, ...this.sleeves].forEach((m) => {
+    const solid = solidify(canvas, lm);
+    this.photo = { W: canvas.width, H: canvas.height, lm, maxY: solid.maxY };
+    const tex = (c: HTMLCanvasElement) => {
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      return t;
+    };
+    const set = (m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>, t: THREE.Texture, alphaTest: number) => {
       m.material.map?.dispose();
-      m.material.map = tex;
-      m.material.alphaTest = 0.45; // the photo's outline cuts the mesh: the real garment shape
+      m.material.map = t;
+      m.material.alphaTest = alphaTest;
       m.material.sheen = 0.15;
       m.material.roughness = 0.92;
       m.material.needsUpdate = true;
+    };
+    set(this.body, tex(solid.body), 0.45); // the photo's outline cuts the mesh: the real garment shape
+    // sleeves: plain fabric from the garment itself, wrapped with the regular grid UVs
+    this.sleeves.forEach((m, i) => {
+      (m.geometry.attributes.uv.array as Float32Array).set(this.gridUV[i + 1]);
+      m.geometry.attributes.uv.needsUpdate = true;
+      set(m, tex(solid.swatch), 0);
+      m.material.side = THREE.FrontSide; // no pale inner lining showing at the cuff
     });
   }
 
@@ -358,7 +432,7 @@ export class Garment3D {
     upper.forEach(([c, a, b], i) => {
       const k = i >= 2 ? fw : 1; // the collar keeps its size
       ring(pos, i, c, R, F, a * k, b * k);
-      if (pf && ph) ringUV(bodyUV, i, pf.sh.clone().add(pf.up.clone().multiplyScalar(D[i] * pf.T)), i === 6 ? pf.hipSide : pf.side, a * pf.kx, ph.W, ph.H);
+      if (pf && ph) ringUV(bodyUV, i, pf.sh.clone().add(pf.up.clone().multiplyScalar(D[i] * pf.T)), i === 6 ? pf.hipSide : pf.side, a * pf.kx, ph.W, ph.H, ph.maxY);
     });
 
     // ---- body: hips to hem, following the legs, with a lagging (swinging) hem
@@ -394,7 +468,7 @@ export class Garment3D {
       ring(pos, UPPER_V.length + k - 1, st.p, X, Y, a * fw, b * fw);
       if (pf && ph) {
         const pm = along(pf.legs[0], t)[0].add(along(pf.legs[1], t)[0]).multiplyScalar(0.5);
-        ringUV(bodyUV, UPPER_V.length + k - 1, new THREE.Vector2(pm.x, pm.y), pf.hipSide.clone().lerp(pf.side, 0.3).normalize(), a * pf.kx, ph.W, ph.H);
+        ringUV(bodyUV, UPPER_V.length + k - 1, new THREE.Vector2(pm.x, pm.y), pf.hipSide.clone().lerp(pf.side, 0.3).normalize(), a * pf.kx, ph.W, ph.H, ph.maxY);
       }
     }
     if (pf) this.body.geometry.attributes.uv.needsUpdate = true;
@@ -403,17 +477,16 @@ export class Garment3D {
     this.body.geometry.computeBoundingSphere();
 
     // ---- sleeves: shoulder → elbow → wrist, flaring for the abaya
-    const radii = abaya ? [0.22, 0.22, 0.32] : [0.2, 0.155, 0.125];
+    const radii = abaya ? [0.17, 0.21, 0.32] : [0.16, 0.15, 0.125];
     [[11, 13, 15], [12, 14, 16]].forEach(([sh, el, wr], n) => {
       const g = this.sleeves[n].geometry;
       const sp = g.attributes.position.array as Float32Array;
-      const start = P[sh].clone().lerp(shM, 0.12).sub(U.clone().multiplyScalar(0.03 * T));
+      const start = P[sh].clone().lerp(shM, 0.2).sub(U.clone().multiplyScalar(0.07 * T)); // tucked under the shoulder seam
       const elbow = vis(el) > 0.3 ? P[el] : P[sh].clone().sub(U.clone().multiplyScalar(0.55 * T));
       const wrist = vis(wr) > 0.3 ? P[wr] : elbow.clone().sub(U.clone().multiplyScalar(0.5 * T));
       const end = wrist.clone().add(wrist.clone().sub(elbow).setLength(Math.max(0.005 * T, (abaya ? 0.06 : 0.01) * T + this.fit.length * 0.35 * T)));
       // a smooth curve through shoulder, elbow and wrist, so the sleeve bends like fabric
       const curve = new THREE.CatmullRomCurve3([start, elbow, end], false, "centripetal");
-      const pcurve = pf ? new THREE.CatmullRomCurve3(pf.arm(n), false, "centripetal") : null;
       const tEl = start.distanceTo(elbow) / (start.distanceTo(elbow) + elbow.distanceTo(end));
       for (let i = 0; i < SR; i++) {
         const t = i / (SR - 1);
@@ -423,12 +496,7 @@ export class Garment3D {
         if (X.lengthSq() < 1e-6) X = d.clone().cross(U);
         X.normalize();
         ring(sp, i, c, X, X.clone().cross(d).normalize(), r * fw, r * fw);
-        if (pcurve && ph && pf) {
-          const pc = pcurve.getPointAt(t), pd = pcurve.getTangentAt(t);
-          ringUV(g.attributes.uv.array as Float32Array, i, new THREE.Vector2(pc.x, pc.y), new THREE.Vector2(-pd.y, pd.x), r * pf.kx, ph.W, ph.H);
-        }
       }
-      if (pcurve) g.attributes.uv.needsUpdate = true;
       g.attributes.position.needsUpdate = true;
       g.computeVertexNormals();
       g.computeBoundingSphere();
@@ -441,8 +509,12 @@ export class Garment3D {
       m.scale.setScalar(r);
       m.visible = on;
     };
-    place(this.occluders[0], hand([15, 17, 19, 21]), 0.14 * S, vis(15) > 0.4);
-    place(this.occluders[1], hand([16, 18, 20, 22]), 0.14 * S, vis(16) > 0.4);
+    // only for hands we can really see, held in front of the body (otherwise they punch holes)
+    const torsoZ = (shM.z + hipM.z) / 2;
+    const handOn = (w: number, f: number, c: V) => vis(w) > 0.8 && vis(f) > 0.7 && c.z > torsoZ + 0.12 * S;
+    const lh = hand([15, 17, 19, 21]), rh = hand([16, 18, 20, 22]);
+    place(this.occluders[0], lh, 0.13 * S, handOn(15, 19, lh));
+    place(this.occluders[1], rh, 0.13 * S, handOn(16, 20, rh));
     place(this.occluders[2], P[7].clone().add(P[8]).multiplyScalar(0.5).add(F.clone().multiplyScalar(0.05 * S)), 0.32 * S, vis(7) > 0.3 || vis(8) > 0.3);
     this.setVisible(true);
     return true;

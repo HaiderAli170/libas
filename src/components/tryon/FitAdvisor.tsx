@@ -29,7 +29,7 @@ export function FitAdvisor({ sizes, size, onSize, height, onHeight, advice, byLe
     <div className="space-y-4 rounded-2xl border border-line p-4">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-2 font-semibold"><Ruler size={16} /> Find your size</p>
-        <span className="text-sm tabular-nums ltr-nums">{height} cm</span>
+        <span className="text-sm tabular-nums ltr-nums">{`${height} cm`}</span>
       </div>
       <input type="range" min={140} max={200} value={height} onChange={(e) => onHeight(+e.target.value)} aria-label="Your height" className="w-full accent-black" />
       <div className="flex flex-wrap gap-2">
@@ -47,7 +47,7 @@ export function FitAdvisor({ sizes, size, onSize, height, onHeight, advice, byLe
       </div>
       {advice ? (
         <>
-          <div className="relative pt-2">
+          <div className="relative pt-2" dir="ltr">
             <div className="h-2 rounded-full bg-gradient-to-r from-amber-300 via-emerald-400 to-amber-300" />
             <span className="absolute top-0.5 size-5 -translate-x-1/2 rounded-full border-[3px] border-white bg-ink shadow-md transition-[left] duration-700 ease-[cubic-bezier(.2,.9,.25,1.2)]" style={{ left: `${pos}%` }} />
             <div className="mt-1.5 flex justify-between text-[11px] text-muted"><span>{ends[0]}</span><span>Perfect</span><span>{ends[1]}</span></div>

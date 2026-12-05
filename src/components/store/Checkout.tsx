@@ -104,7 +104,7 @@ function CheckoutForm() {
     const order = s.placeOrder({ address: addr, payment: pay, shippingMethod: method, notes });
     try {
       if (CARD_FORM.includes(pay)) {
-        const r = await fetch("/api/payments/stripe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId: order.id, email: addr.email, lines: order.lines, shipping: order.shipping, discount: order.discount }) }).then((r) => r.json());
+        const r = await fetch("/api/payments/stripe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId: order.id, currency: M.currency.toLowerCase(), email: addr.email, lines: order.lines, shipping: order.shipping, discount: order.discount }) }).then((r) => r.json());
         if (r.url) return window.location.assign(r.url);
         await new Promise((r) => setTimeout(r, 1400)); // demo processing
         s.updateOrder(order.id, { paymentStatus: "paid" });

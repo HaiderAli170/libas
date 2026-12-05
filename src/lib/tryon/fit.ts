@@ -63,3 +63,14 @@ export function adviseSize(p: Pick<Product, "sizes" | "gender" | "category">, ch
     render: byLength ? { length: steps * 0.1, width: 1 + steps * 0.015 } : { length: steps * 0.03, width: 1 + steps * 0.06 },
   };
 }
+
+/** Shoulder-joint breadth ÷ height from MediaPipe world landmarks (same estimate as the 3D try-on). */
+export function ratioFromPose(world: { x: number; y: number; z: number }[], lm: { visibility?: number }[]): number | null {
+  if (!world?.length || (lm[11]?.visibility ?? 0) < 0.5 || (lm[12]?.visibility ?? 0) < 0.5) return null;
+  const d = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  const mid = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
+  const torso = d(mid(world[11], world[12]), mid(world[23], world[24]));
+  const ankles = (lm[27]?.visibility ?? 0) > 0.5 && (lm[28]?.visibility ?? 0) > 0.5;
+  const height = ankles ? d(world[0], mid(world[27], world[28])) / 0.88 : torso / 0.3;
+  return height > 0 ? d(world[11], world[12]) / height : null;
+}
