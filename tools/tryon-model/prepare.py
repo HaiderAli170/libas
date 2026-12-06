@@ -14,7 +14,6 @@ import numpy as np
 from PIL import Image
 from tqdm import tqdm
 
-VITON_UPPER = (5, 6, 7)  # upper clothes, dress, coat in VITON-HD parsing
 _vision = None
 _cfg = {}
 
@@ -43,7 +42,8 @@ def person_job(name: str):
     lm_p, seg_p = out / "mp" / f"{stem}_lm.npy", out / "mp" / f"{stem}_seg.png"
     cache_p = out / f"cache{h}" / f"p_{stem}.npz"
     if cache_p.exists() and lm_p.exists():
-        return 0
+        P = np.load(cache_p)
+        return float(P["target"].mean()) if "target" in P.files else -1.0
     im = Image.open(root / "image" / name).convert("RGB")
     if lm_p.exists() and seg_p.exists():
         lm = np.load(lm_p)
@@ -60,10 +60,11 @@ def person_job(name: str):
     }
     parse_p = root / "image-parse-v3" / f"{stem}.png"
     if parse_p.exists():
-        parse = np.asarray(Image.open(parse_p).resize((w, h), Image.NEAREST))
-        data["target"] = np.isin(parse, VITON_UPPER).astype(np.uint8)
+        from lvton.prep import upper_from_parse
+
+        data["target"] = upper_from_parse(Image.open(parse_p), (h, w))
     np.savez(cache_p, **data)
-    return int(lm is None)
+    return float(data["target"].mean()) if "target" in data else -1.0
 
 
 def cloth_job(name: str):
@@ -105,9 +106,15 @@ def main():
         people, clothes = people[: a.limit], clothes[: a.limit]
     ctx = mproc.get_context("spawn")
     with ctx.Pool(a.workers, initializer=_init, initargs=(cfg,)) as pool:
-        missing = sum(tqdm(pool.imap_unordered(person_job, people, chunksize=8), total=len(people), desc="people", mininterval=30))
+        cov = [c for c in tqdm(pool.imap_unordered(person_job, people, chunksize=8), total=len(people), desc="people", mininterval=30) if c is not None]
         list(tqdm(pool.imap_unordered(cloth_job, clothes, chunksize=16), total=len(clothes), desc="clothes", mininterval=30))
-    print(f"done: {len(people)} people ({missing} without a detected pose), {len(clothes)} garments, cache in {out / f'cache{a.size}'}")
+    labelled = [c for c in cov if c >= 0]
+    print(f"done: {len(people)} people, {len(clothes)} garments, cache in {out / f'cache{a.size}'}")
+    if labelled:
+        ok = sum(c >= 0.02 for c in labelled)
+        print(f"garment labels: {ok}/{len(labelled)} usable, mean coverage {np.mean(labelled):.3f} (expect ~0.15-0.30)")
+    else:
+        print("garment labels: no image-parse-v3 folder; MediaPipe clothes mask will be used")
 
 
 if __name__ == "__main__":

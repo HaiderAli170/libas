@@ -20,6 +20,25 @@ def resize_labels(seg: np.ndarray, size) -> np.ndarray:
     return np.asarray(Image.fromarray(seg.astype(np.uint8)).resize((w, h), Image.NEAREST))
 
 
+# VITON-HD human parsing: label index -> colour when a copy stores the PNGs as RGB instead of palette indices
+VITON_UPPER = (5, 6, 7)  # upper clothes, dress, coat
+VITON_UPPER_RGB = ((255, 85, 0), (0, 0, 85), (0, 119, 221))
+MIN_TARGET = 0.02  # a person photo whose garment covers less than 2% of the frame is treated as unlabelled
+
+
+def upper_from_parse(parse_img: Image.Image, size=None) -> np.ndarray:
+    """Upper-garment mask (h, w) uint8 from a VITON-HD parse PNG, palette-indexed or RGB."""
+    if size is not None:
+        parse_img = parse_img.resize((size[1], size[0]), Image.NEAREST)
+    if parse_img.mode in ("P", "L", "I", "I;16"):
+        return np.isin(np.asarray(parse_img), VITON_UPPER).astype(np.uint8)
+    a = np.asarray(parse_img.convert("RGB")).astype(np.int16)
+    m = np.zeros(a.shape[:2], bool)
+    for c in VITON_UPPER_RGB:
+        m |= (np.abs(a - np.array(c, np.int16)).max(-1) <= 4)
+    return m.astype(np.uint8)
+
+
 def cloth_mask_from_white(cloth: Image.Image, thresh: int = 235) -> np.ndarray:
     """Mask of a garment shot on a white/very light background (largest blob, holes filled)."""
     import cv2

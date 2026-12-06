@@ -16,9 +16,8 @@ import torch
 from PIL import Image
 from torch.utils.data import Dataset
 
-from .prep import build_from_arrays, build_inputs, cloth_mask_from_white, resize_labels
+from .prep import MIN_TARGET, build_from_arrays, build_inputs, cloth_mask_from_white, upper_from_parse
 
-VITON_UPPER = (5, 6, 7)  # upper clothes, dress, coat in VITON-HD parsing
 
 
 def read_pairs(root: Path, pairs_file=None):
@@ -57,11 +56,10 @@ class TryOnDataset(Dataset):
         lm = P["lm"] if P["lm"].size else None
         f = lambda a: a.astype(np.float32) / 127.5 - 1.0
         d = build_from_arrays(f(P["img"]), P["seg"], lm, f(C["cloth"]), C["mask"].astype(np.float32), kind, flip)
-        if "target" in P.files:
+        target = d["region"][0] * d["clothes"][0]
+        if "target" in P.files and P["target"].mean() >= MIN_TARGET:
             t = P["target"].astype(np.float32)
             target = t[:, ::-1] if flip else t
-        else:
-            target = d["region"][0] * d["clothes"][0]
         d["target_mask"] = np.ascontiguousarray(target[None], np.float32)
         del d["clothes"]
         return {k: torch.from_numpy(np.ascontiguousarray(v)) for k, v in d.items()}
@@ -82,13 +80,11 @@ class TryOnDataset(Dataset):
 
         # where the garment really is on the person (supervision for the warp)
         parse_p = self.root / "image-parse-v3" / f"{stem}.png"
+        target = d["region"][0] * d["clothes"][0]
         if parse_p.exists():
-            parse = resize_labels(np.asarray(Image.open(parse_p)), self.size)
-            target = np.isin(parse, VITON_UPPER).astype(np.float32)
-            if flip:
-                target = target[:, ::-1].copy()
-        else:
-            target = d["region"][0] * d["clothes"][0]
+            t = upper_from_parse(Image.open(parse_p), self.size).astype(np.float32)
+            if t.mean() >= MIN_TARGET:
+                target = t[:, ::-1].copy() if flip else t
         d["target_mask"] = target[None].astype(np.float32)
         del d["clothes"]
         return {k: torch.from_numpy(v) for k, v in d.items()}

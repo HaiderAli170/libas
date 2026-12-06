@@ -64,6 +64,14 @@ def main():
     ds = TryOnDataset(a.data, a.pairs, size, train=True)
     dl = DataLoader(ds, batch_size=a.batch, shuffle=True, num_workers=a.workers, drop_last=len(ds) > a.batch, pin_memory=dev == "cuda")
     print(f"{len(ds)} training pairs at {size[0]}x{size[1]} on {dev} ({torch.cuda.device_count()} GPU)")
+    # sanity check: the warp learns from where the garment sits on the person; an empty target
+    # makes it push the garment off the image (the run looks fine but learns nothing)
+    idx = torch.linspace(0, len(ds) - 1, min(64, len(ds))).long().tolist()
+    cov = [ds[i]["target_mask"].mean().item() for i in idx]
+    empty = sum(c < 0.02 for c in cov)
+    print(f"garment target coverage: mean {sum(cov) / len(cov):.3f}, {empty}/{len(cov)} empty")
+    if empty > len(cov) // 2:
+        raise SystemExit("Most garment targets are empty: check image-parse-v3 / prepare.py before training.")
 
     warp_net, gen_net = WarpNet().to(dev), GeneratorNet().to(dev)
     # load earlier stages
@@ -125,13 +133,17 @@ def main():
             if a.max_steps and step >= a.max_steps:
                 break
         n = max(1, min(len(dl), step if a.max_steps else len(dl)))
-        print(f"[{a.stage}] epoch {ep + 1}/{a.epochs} loss {total / n:.4f} ({time.time() - t0:.0f}s)")
+        wm = wmask.float().mean().item()
+        print(f"[{a.stage}] epoch {ep + 1}/{a.epochs} loss {total / n:.4f} warped-garment area {wm:.3f} ({time.time() - t0:.0f}s)")
+        if wm < 0.01:
+            print("  WARNING: the warped garment is almost empty - the warp is collapsing")
         torch.save(warp_net.state_dict(), out / "warp.pt")
         torch.save(gen_net.state_dict(), out / "gen.pt")
         torch.save({"opt": opt.state_dict(), "sched": sched.state_dict(), "epoch": ep}, state_p)
-        # sample sheet: person | garment | warped | result | real
+        # sample sheet: photo | garment | target (garment on the photo) | warped | result
         with torch.no_grad():
-            sheet = [batch["image"][:4], batch["cloth"][:4], warped[:4].float()]
+            tm = batch["target_mask"][:4]
+            sheet = [batch["image"][:4], batch["cloth"][:4], batch["image"][:4] * tm, warped[:4].float()]
             if a.stage != "warp":
                 sheet.append(o[:4].float())
             vutils.save_image(torch.cat(sheet, 3), out / f"sample_{a.stage}_{ep + 1:03d}.jpg", nrow=1, normalize=True, value_range=(-1, 1))
