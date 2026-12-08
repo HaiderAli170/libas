@@ -33,7 +33,17 @@ class TryOnDataset(Dataset):
         self.root = Path(root)
         self.size = size
         self.train = train
-        self.pairs = [p for p in read_pairs(self.root, pairs_file) if (self.root / "mp" / f"{Path(p[0]).stem}_lm.npy").exists()]
+        pairs = read_pairs(self.root, pairs_file)
+        if train:
+            # training needs each person with THE garment they wear (VITON-HD: same file name).
+            # Some copies ship an "unpaired" pairs list (person A + garment B): the warp then cannot
+            # match anything and learns to output nothing.
+            fixed = [(a, a, k) if a != b and (self.root / "cloth" / a).exists() else (a, b, k) for a, b, k in pairs]
+            changed = sum(f[1] != p[1] for f, p in zip(fixed, pairs))
+            if changed:
+                print(f"pairs file: {changed}/{len(pairs)} rows paired a person with a different garment; using their own garment")
+            pairs = fixed
+        self.pairs = [p for p in pairs if (self.root / "mp" / f"{Path(p[0]).stem}_lm.npy").exists()]
         if not self.pairs:
             raise RuntimeError(f"No prepared pairs in {root}. Run prepare.py first.")
 
